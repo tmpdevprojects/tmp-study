@@ -1,0 +1,18 @@
+{
+  "id": "./",
+  "name": "TMP Study",
+  "short_name": "TMP Study",
+  "description": "Free, course-aware revision with lessons, flashcards, quizzes and original practice.",
+  "lang": "en-GB",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#f5f3ed",
+  "theme_color": "#f5f3ed",
+  "categories": ["education", "productivity"],
+  "icons": [
+    { "src": "./icons/tmp-study-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "./icons/tmp-study-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
