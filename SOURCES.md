@@ -20,9 +20,21 @@ Checked against the official hubs on 30 November 2026. A hub link is a starting 
 
 ## Content boundaries
 
-The TMP Study catalogue is a broad selection of common academic and vocational subjects, not an exhaustive verified list of every UK subject or specification. The links above take learners to official sources; the small authored lesson, flashcard, and quiz sets in this version are original general-revision starters, not comprehensive board-aligned courses. AI-generated practice is non-official and must be checked against the relevant current specification.
+The TMP Study catalogue is a broad selection of common academic and vocational subjects, not an exhaustive verified list of every UK subject or specification. The links above take learners to official sources; most authored lesson, flashcard, and quiz sets are original general-revision starters, not comprehensive board-aligned courses. The separate AQA GCSE Mathematics Algebra pack is an original, narrowly scoped pilot, not an official AQA resource or complete course. AI-generated practice is non-official and must be checked against the relevant current specification.
 
 ## GitHub Pages deployment references
 
 - [GitHub's custom workflow guide](https://docs.github.com/en/pages/getting-started-with-github-pages/using-custom-workflows-with-github-pages) describes the `configure-pages`, `upload-pages-artifact`, and `deploy-pages` workflow.
 - [The `actions/configure-pages` v5 inputs](https://raw.githubusercontent.com/actions/configure-pages/v5/action.yml) document that automated first-time Pages enablement requires a token other than the default `GITHUB_TOKEN`; otherwise, an owner with repository settings access must select **GitHub Actions** in **Settings → Pages**.
+
+## Reviewed pilot sources: AQA GCSE Mathematics Algebra
+
+- [AQA GCSE Mathematics 8300 subject content](https://www.aqa.org.uk/subjects/mathematics/gcse/mathematics-8300/specification/subject-content)
+- [AQA GCSE Mathematics 8300 Algebra content, A1–A25](https://www.aqa.org.uk/subjects/mathematics/gcse/mathematics-8300/specification/subject-content/3.2-algebra)
+
+The official subject-content page says the GCSE Mathematics subject content is common to all exam boards and explains the Foundation/Higher content distinction. The algebra page organizes content into notation and manipulation, graphs, equations and inequalities, and sequences. The pilot pack contains original practice aligned to these general areas; it is not an official AQA resource or a complete specification map. Checked 30 November 2026.
+
+
+## Pilot content-bank status
+
+The AQA GCSE Mathematics Algebra pack now contains 300 flashcards and 300 original multiple-choice questions: 200 Foundation-tagged and 100 Higher-tagged items of each type. Foundation selection displays 200; Higher selection is cumulative and displays all 300, including Foundation prerequisite review. The authored examples and deterministic numeric variants are scoped to the algebra areas listed in the official AQA reference above. This is a focused topic pack, not a complete audit of every AQA specification statement or an official AQA resource.

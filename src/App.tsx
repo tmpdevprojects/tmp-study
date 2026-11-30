@@ -3,10 +3,11 @@ import {
   ArrowDown, ArrowLeft, ArrowRight, ArrowUpRight, BookOpen, Brain, Check, CheckCircle2, ChevronDown,
   CircleHelp, Clock3, Code2, Command, Compass, Copy, FileQuestion, Flame, GraduationCap, Layers3,
   LibraryBig, LogIn, LogOut, Menu, MessageCircle, RotateCcw, Search, Settings2, ShieldCheck,
-  Sparkles, Star, Target, X,
+  Moon, Sparkles, Star, Sun, Target, X,
 } from 'lucide-react';
 import { BOARDS, QUALIFICATIONS, SUBJECTS, T_LEVEL_SUBJECTS, V_LEVEL_NOTE, type QualificationId, type Subject } from './data/catalog';
 import { FLASHCARDS, LESSONS, QUIZZES, type Flashcard, type Question } from './data/study';
+import { CONTENT_BANK_FLASHCARDS, CONTENT_BANK_QUESTIONS } from './data/bank';
 import { askPuter, createPracticeCards, createPracticeQuiz } from './lib/puter';
 import { EMPTY_PROGRESS, fetchCloudProgress, pushCloudProgress, readLocalProgress, writeLocalProgress, type ProgressState } from './lib/progress';
 import { getCurrentUser, getSupabase, getSupabaseConfig, hasSupabaseConfig, saveSupabaseConfig, signIn, signOut, signUp } from './lib/supabase';
@@ -14,6 +15,7 @@ import type { User } from '@supabase/supabase-js';
 
 type Tab = 'home' | 'explore' | 'course' | 'flashcards' | 'quiz' | 'coursework' | 'ai' | 'account';
 type Track = 'Standard' | 'Foundation' | 'Higher' | 'Combined Science' | 'Triple Science';
+type Theme = 'light' | 'dark';
 const TAB_LABELS: Record<Tab, string> = { home: 'Home', explore: 'Explore subjects', course: 'Course room', flashcards: 'Flashcards', quiz: 'Quiz & mocks', coursework: 'Coursework studio', ai: 'Study assistant', account: 'Account & settings' };
 const SETUP_SQL = `create table if not exists public.study_progress (
   user_id uuid not null references auth.users(id) on delete cascade,
@@ -53,6 +55,18 @@ function readableError(error: unknown): string {
   if (error instanceof Error) return error.message;
   return 'Something went wrong. Please try again.';
 }
+function hasExplicitScope(item: object): boolean {
+  const scope = item as { qualification?: string; board?: string; track?: string };
+  return Boolean(scope.qualification || scope.board || scope.track);
+}
+function contentMatchesScope(item: object, qualification: QualificationId, boardId: string, track: Track): boolean {
+  const scope = item as { qualification?: string; board?: string; track?: string };
+  if (scope.qualification && scope.qualification !== qualification) return false;
+  if (scope.board && scope.board !== boardId) return false;
+  if (track === 'Foundation' && scope.track === 'Higher') return false;
+  // Higher is cumulative: it can include Foundation items as prerequisite review.
+  return true;
+}
 function App() {
   const [tab, setTab] = useState<Tab>(() => (location.hash.replace('#/', '') as Tab) || 'home');
   const [qualification, setQualification] = useState<QualificationId>('GCSE');
@@ -89,6 +103,13 @@ function App() {
   const [navOpen, setNavOpen] = useState(false);
   const [courseTab, setCourseTab] = useState<'overview' | 'lesson' | 'resources'>('overview');
   const [authStateReady, setAuthStateReady] = useState(false);
+  const [theme, setTheme] = useState<Theme>(() => {
+    try {
+      const saved = localStorage.getItem('tmp-study:theme:v1');
+      if (saved === 'dark' || saved === 'light') return saved;
+      return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    } catch { return 'light'; }
+  });
 
   const selectedSubject = SUBJECTS.find((item) => item.id === subjectId) || SUBJECTS[0];
   const selectedBoard = BOARDS.find((item) => item.id === boardId) || BOARDS[0];
@@ -96,15 +117,24 @@ function App() {
   const allCourseSubjects = useMemo(() => SUBJECTS.filter((item) => item.qualifications.includes(qualification)), [qualification]);
   const visibleSubjects = useMemo(() => allCourseSubjects.filter((item) => `${item.title} ${item.group} ${item.intro}`.toLowerCase().includes(searchTerm.toLowerCase())), [allCourseSubjects, searchTerm]);
   const topicKey = (value: string) => value.toLowerCase().replace(/[^a-z0-9]/g, '');
-  const allSeedCards = FLASHCARDS[subjectId] || [];
-  const topicSeedCards = allSeedCards.filter((card) => topicKey(card.topic).includes(topicKey(topic)) || topicKey(topic).includes(topicKey(card.topic)));
-  const seedCards = topicSeedCards.length ? topicSeedCards : allSeedCards;
+  const allSubjectCards = [...(FLASHCARDS[subjectId] || []), ...CONTENT_BANK_FLASHCARDS.filter((item) => item.subjectId === subjectId)];
+  const scopedCourseCards = allSubjectCards.filter((card) => hasExplicitScope(card) && contentMatchesScope(card, qualification, boardId, track));
+  const generalCourseCards = allSubjectCards.filter((card) => !hasExplicitScope(card));
+  const scopedTopicCards = scopedCourseCards.filter((card) => topicKey(card.topic).includes(topicKey(topic)) || topicKey(topic).includes(topicKey(card.topic)));
+  const generalTopicCards = generalCourseCards.filter((card) => topicKey(card.topic).includes(topicKey(topic)) || topicKey(topic).includes(topicKey(card.topic)));
+  const topicSeedCards = scopedTopicCards.length ? scopedTopicCards : generalTopicCards;
+  const seedCards = topicSeedCards.length ? topicSeedCards : (scopedCourseCards.length ? scopedCourseCards : generalCourseCards);
   const activeCards = generatedCards.length ? generatedCards : seedCards;
   const deckKey = `${qualification}:${subjectId}:${topic}`;
   const currentCard = activeCards[cardIndex];
-  const allSeedQuiz = QUIZZES[subjectId] || [];
-  const topicSeedQuiz = allSeedQuiz.filter((question) => topicKey(question.topic).includes(topicKey(topic)) || topicKey(topic).includes(topicKey(question.topic)));
-  const activeQuiz = quizItems.length ? quizItems : (topicSeedQuiz.length ? topicSeedQuiz : allSeedQuiz);
+  const allSubjectQuiz = [...(QUIZZES[subjectId] || []), ...CONTENT_BANK_QUESTIONS.filter((item) => item.subjectId === subjectId)];
+  const scopedCourseQuiz = allSubjectQuiz.filter((question) => hasExplicitScope(question) && contentMatchesScope(question, qualification, boardId, track));
+  const generalCourseQuiz = allSubjectQuiz.filter((question) => !hasExplicitScope(question));
+  const scopedTopicQuiz = scopedCourseQuiz.filter((question) => topicKey(question.topic).includes(topicKey(topic)) || topicKey(topic).includes(topicKey(question.topic)));
+  const generalTopicQuiz = generalCourseQuiz.filter((question) => topicKey(question.topic).includes(topicKey(topic)) || topicKey(topic).includes(topicKey(question.topic)));
+  const topicSeedQuiz = scopedTopicQuiz.length ? scopedTopicQuiz : generalTopicQuiz;
+  const courseSeedQuiz = scopedCourseQuiz.length ? scopedCourseQuiz : generalCourseQuiz;
+  const activeQuiz = quizItems.length ? quizItems : (topicSeedQuiz.length ? topicSeedQuiz : courseSeedQuiz);
   const currentQuestion = activeQuiz[quizIndex];
   const courseHasTrackChoice = qualification === 'GCSE' && (selectedSubject.isScience || ['mathematics', 'further-maths'].includes(selectedSubject.id));
   const isScienceTrack = qualification === 'GCSE' && Boolean(selectedSubject.isScience);
@@ -141,6 +171,12 @@ function App() {
     window.addEventListener('hashchange', onHashChange);
     return () => window.removeEventListener('hashchange', onHashChange);
   }, []);
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')?.setAttribute('content', theme === 'dark' ? '#17161c' : '#f5f3ed');
+    try { localStorage.setItem('tmp-study:theme:v1', theme); } catch { /* Keep the selected theme for this session. */ }
+  }, [theme]);
 
   useEffect(() => {
     const client = getSupabase();
@@ -233,7 +269,7 @@ function App() {
   function nextCard() { setFlipped(false); setCardIndex((value) => Math.min(value + 1, Math.max(0, activeCards.length - 1))); }
   function previousCard() { setFlipped(false); setCardIndex((value) => Math.max(0, value - 1)); }
   function startQuiz(items?: Question[]) {
-    const questions = items || QUIZZES[subjectId] || [];
+    const questions = items || (topicSeedQuiz.length ? topicSeedQuiz : courseSeedQuiz);
     setQuizItems(questions);
     setQuizIndex(0); setQuizChoice(null); setQuizDone(false); setQuizScore(0);
   }
@@ -358,7 +394,7 @@ function App() {
       <header className="topbar">
         <button className="mobile-menu" onClick={() => setNavOpen((value) => !value)} aria-label="Open navigation">{navOpen ? <X /> : <Menu />}</button>
         <div className="breadcrumbs"><span>TMP Study</span><span className="crumb-sep">/</span><b>{TAB_LABELS[tab]}</b></div>
-        <div className="topbar-actions"><span className="term-pill"><span /> Open learning</span><button className="avatar-button" onClick={() => go('account')} aria-label="Open account">{user?.email?.slice(0, 1).toUpperCase() || 'S'}</button></div>
+        <div className="topbar-actions"><button className="theme-toggle" type="button" onClick={() => setTheme((value) => value === 'dark' ? 'light' : 'dark')} aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`} title={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`}>{theme === 'dark' ? <Sun size={15} /> : <Moon size={15} />}<span>{theme === 'dark' ? 'Light' : 'Dark'} mode</span></button><span className="term-pill"><span /> Open learning</span><button className="avatar-button" onClick={() => go('account')} aria-label="Open account">{user?.email?.slice(0, 1).toUpperCase() || 'S'}</button></div>
       </header>
 
       <div className="page-wrap">
