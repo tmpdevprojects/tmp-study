@@ -1,0 +1,419 @@
+{
+  "status": "pilot-not-published",
+  "model": "gpt-6.1-sol",
+  "targetSample": "Exactly 3 original items (2 cards + 1 question) for one exact course identity from each of 7 verified boards; 21 items total.",
+  "generatedCount": 21,
+  "items": [
+    {
+      "identity": {
+        "bankKey": "aqa:gcse:biology:gcse-biology-8461-separate-triple-subject-route:higher-tier",
+        "boardId": "aqa",
+        "qualification": "GCSE",
+        "subjectId": "biology",
+        "courseVariantId": "gcse-biology-8461-separate-triple-subject-route",
+        "scienceRoute": "Triple Science",
+        "tier": "Higher",
+        "trackId": "higher-tier",
+        "courseVariant": "GCSE Biology (8461; separate Triple subject route)",
+        "courseCodes": [
+          "8461"
+        ],
+        "topic": "Bioenergetics",
+        "sources": [
+          {
+            "title": "Official course source from audited roster",
+            "url": "https://www.aqa.org.uk/subjects/biology/gcse/biology-8461/specification/specification-at-a-glance",
+            "source_kind": "official-source"
+          },
+          {
+            "title": "Official course source from audited roster",
+            "url": "https://www.aqa.org.uk/files/207edf95-ff1f-4bbe-8860-d6dac2b27293/c1b08755d4d809ee7d0a0358c013e977b78ed042.pdf",
+            "source_kind": "official-source"
+          }
+        ]
+      },
+      "cards": [
+        {
+          "front": "How can you identify the limiting factor for photosynthesis from a graph?",
+          "back": "If increasing a factor increases the rate, that factor was limiting. If the rate levels off, another factor, such as temperature or carbon dioxide concentration, is limiting."
+        },
+        {
+          "front": "What is oxygen debt after vigorous exercise?",
+          "back": "The extra oxygen needed after exercise to react with accumulated lactic acid and remove it from cells. Lactic acid is transported to the liver, where it is converted back into glucose."
+        }
+      ],
+      "questions": [
+        {
+          "question": "A plant's photosynthesis rate stops increasing as light intensity rises. Increasing the carbon dioxide concentration then raises the rate. What explains this?",
+          "options": [
+            "Carbon dioxide concentration was limiting the rate at the plateau.",
+            "Light intensity was still limiting the rate at the plateau.",
+            "The plant had stopped carrying out respiration.",
+            "Increasing carbon dioxide increased the temperature."
+          ],
+          "answerIndex": 0,
+          "explanation": "The rate increased when more carbon dioxide was supplied, showing that carbon dioxide availability, rather than light intensity, was limiting photosynthesis at the plateau."
+        }
+      ],
+      "model": "gpt-6.1-sol",
+      "usage": {
+        "prompt_tokens": 255,
+        "completion_tokens": 273
+      }
+    },
+    {
+      "identity": {
+        "bankKey": "ccea:gcse:biology:gcse-biology:triple-science-biology-higher-tier",
+        "boardId": "ccea",
+        "qualification": "GCSE",
+        "subjectId": "biology",
+        "courseVariantId": "gcse-biology",
+        "scienceRoute": "Triple Science",
+        "tier": "Higher",
+        "trackId": "triple-science-biology-higher-tier",
+        "courseVariant": "GCSE Biology",
+        "courseCodes": [
+          "1010"
+        ],
+        "topic": "Cell biology",
+        "sources": [
+          {
+            "title": "Official course source from audited roster",
+            "url": "https://ccea.org.uk/key-stage-4/gcse/subjects/gcse-biology-2017",
+            "source_kind": "official-source"
+          },
+          {
+            "title": "Official course source from audited roster",
+            "url": "https://ccea.org.uk/downloads/docs/Specifications/GCSE/GCSE%20Biology%20%282017%29/GCSE%20Biology%20%282017%29-specification-Standard_0.pdf",
+            "source_kind": "official-source"
+          }
+        ]
+      },
+      "cards": [
+        {
+          "front": "How are bacterial cells different from plant and animal cells?",
+          "back": "Bacteria have no nucleus: their main DNA is a circular molecule free in the cytoplasm. They may also contain plasmids and have no membrane-bound organelles."
+        },
+        {
+          "front": "Why can active transport move substances against a concentration gradient?",
+          "back": "It uses energy released by respiration to move substances through membrane carrier proteins from a lower to a higher concentration."
+        }
+      ],
+      "questions": [
+        {
+          "question": "A plant cell is placed in distilled water. What happens as it becomes turgid?",
+          "options": [
+            "Water enters by osmosis, and the cell wall resists further expansion.",
+            "Water enters by active transport, and the cell wall stretches without limit.",
+            "Water leaves by osmosis, and the membrane pulls away from the cell wall.",
+            "Water leaves by diffusion, and the vacuole expands."
+          ],
+          "answerIndex": 0,
+          "explanation": "Distilled water has a higher water potential than the cell contents, so water enters by osmosis through the partially permeable membrane. The cell wall resists expansion, creating turgor pressure."
+        }
+      ],
+      "model": "gpt-6.1-sol",
+      "usage": {
+        "prompt_tokens": 250,
+        "completion_tokens": 233
+      }
+    },
+    {
+      "identity": {
+        "bankKey": "eduqas:gcse:mathematics:gcse-mathematics-roster-course-code-c300qs:higher",
+        "boardId": "eduqas",
+        "qualification": "GCSE",
+        "subjectId": "mathematics",
+        "courseVariantId": "gcse-mathematics-roster-course-code-c300qs",
+        "scienceRoute": "",
+        "tier": "Higher",
+        "trackId": "higher",
+        "courseVariant": "GCSE Mathematics (roster course code C300QS)",
+        "courseCodes": [
+          "C300QS"
+        ],
+        "topic": "Algebra",
+        "sources": [
+          {
+            "title": "Official course source from audited roster",
+            "url": "https://www.eduqas.co.uk/qualifications/mathematics-gcse/",
+            "source_kind": "official-source"
+          },
+          {
+            "title": "Official course source from audited roster",
+            "url": "https://www.eduqas.co.uk/media/cosjcbs1/eduqas-gcse-maths-spec-from-2015-e.pdf",
+            "source_kind": "official-source"
+          },
+          {
+            "title": "Official course source from audited roster",
+            "url": "https://www.eduqas.co.uk/media/egglngwn/entry-procedures-and-coding-information-november-25-august-26.pdf",
+            "source_kind": "official-source"
+          }
+        ]
+      },
+      "cards": [
+        {
+          "front": "How do you solve two simultaneous equations when one is linear and one is quadratic?",
+          "back": "Rearrange the linear equation and substitute into the quadratic equation. Solve the resulting quadratic, then substitute each solution back to find the matching value of the other variable."
+        },
+        {
+          "front": "How do you simplify an algebraic fraction, and what restrictions must you keep?",
+          "back": "Factorise the numerator and denominator, then cancel common factors. Exclude any values that make the original denominator zero. For example, (x² − 9)/(x − 3) = x + 3, where x ≠ 3."
+        }
+      ],
+      "questions": [
+        {
+          "question": "Solve the inequality x² − 5x + 6 < 0.",
+          "options": [
+            "x < 2 or x > 3",
+            "2 < x < 3",
+            "2 ≤ x ≤ 3",
+            "x < −3 or x > −2"
+          ],
+          "answerIndex": 1,
+          "explanation": "Factorise to get (x − 2)(x − 3) < 0. The product is negative between the roots 2 and 3. The strict inequality excludes both endpoints."
+        }
+      ],
+      "model": "gpt-6.1-sol",
+      "usage": {
+        "prompt_tokens": 251,
+        "completion_tokens": 247
+      }
+    },
+    {
+      "identity": {
+        "bankKey": "ocr:gcse:biology:gcse-biology-a-gateway-science-separate-science-j247:separate-science-triple-route-higher-tier",
+        "boardId": "ocr",
+        "qualification": "GCSE",
+        "subjectId": "biology",
+        "courseVariantId": "gcse-biology-a-gateway-science-separate-science-j247",
+        "scienceRoute": "Triple Science",
+        "tier": "Higher",
+        "trackId": "separate-science-triple-route-higher-tier",
+        "courseVariant": "GCSE Biology A (Gateway Science), separate science, J247",
+        "courseCodes": [
+          "J247"
+        ],
+        "topic": "Cell biology",
+        "sources": [
+          {
+            "title": "Official course source from audited roster",
+            "url": "https://www.ocr.org.uk/qualifications/gcse/gateway-science-suite-biology-a-j247-from-2016/",
+            "source_kind": "official-source"
+          },
+          {
+            "title": "Official course source from audited roster",
+            "url": "https://www.ocr.org.uk/Images/234594-specification-accredited-gcse-gateway-science-suite-biology-a-j247.pdf",
+            "source_kind": "official-source"
+          }
+        ]
+      },
+      "cards": [
+        {
+          "front": "How do prokaryotic cells differ from eukaryotic cells?",
+          "back": "Prokaryotic cells have no nucleus: their circular DNA lies in the cytoplasm, and they may contain plasmids. Eukaryotic cells have a nucleus containing their DNA."
+        },
+        {
+          "front": "What is active transport, and why does it require energy?",
+          "back": "Active transport moves substances across a membrane from a lower to a higher concentration, against their concentration gradient. It requires energy transferred by respiration."
+        }
+      ],
+      "questions": [
+        {
+          "question": "A plant root hair cell absorbs mineral ions from soil even though the ion concentration is higher inside the cell. Which process enables this uptake?",
+          "options": [
+            "Diffusion down a concentration gradient",
+            "Osmosis through a partially permeable membrane",
+            "Active transport using energy from respiration",
+            "Movement of ions powered directly by photosynthesis"
+          ],
+          "answerIndex": 2,
+          "explanation": "The ions move against their concentration gradient, so uptake requires active transport. Osmosis is the movement of water, not mineral ions."
+        }
+      ],
+      "model": "gpt-6.1-sol",
+      "usage": {
+        "prompt_tokens": 261,
+        "completion_tokens": 220
+      }
+    },
+    {
+      "identity": {
+        "bankKey": "pearson:gcse:biology:pearson-edexcel-gcse-biology-9-1-1bi0:triple-science-route-biology-higher",
+        "boardId": "pearson",
+        "qualification": "GCSE",
+        "subjectId": "biology",
+        "courseVariantId": "pearson-edexcel-gcse-biology-9-1-1bi0",
+        "scienceRoute": "Triple Science",
+        "tier": "Higher",
+        "trackId": "triple-science-route-biology-higher",
+        "courseVariant": "Pearson Edexcel GCSE Biology (9–1) (1BI0)",
+        "courseCodes": [
+          "1BI0"
+        ],
+        "topic": "Cell biology",
+        "sources": [
+          {
+            "title": "Official course source from audited roster",
+            "url": "https://qualifications.pearson.com/en/qualifications/edexcel-gcses/sciences-2016.html",
+            "source_kind": "official-source"
+          },
+          {
+            "title": "Official course source from audited roster",
+            "url": "https://qualifications.pearson.com/content/dam/pdf/GCSE/Science/2016/Specification/gcse-biology-spec.pdf",
+            "source_kind": "official-source"
+          }
+        ]
+      },
+      "cards": [
+        {
+          "front": "How does a bacterial cell differ from an animal cell in its genetic material?",
+          "back": "A bacterial cell has circular chromosomal DNA free in the cytoplasm and may contain plasmids. An animal cell has linear chromosomes enclosed in a nucleus."
+        },
+        {
+          "front": "Why can active transport move substances against a concentration gradient?",
+          "back": "It uses energy transferred by respiration to move substances through membrane carrier proteins from a lower to a higher concentration."
+        }
+      ],
+      "questions": [
+        {
+          "question": "A cell image is 24 mm wide. The actual cell is 8 μm wide. What is the magnification?",
+          "options": [
+            "×3",
+            "×192",
+            "×3000",
+            "×24 000"
+          ],
+          "answerIndex": 2,
+          "explanation": "Magnification = image size ÷ actual size. Convert 24 mm to 24 000 μm, then calculate 24 000 ÷ 8 = ×3000."
+        }
+      ],
+      "model": "gpt-6.1-sol",
+      "usage": {
+        "prompt_tokens": 266,
+        "completion_tokens": 197
+      }
+    },
+    {
+      "identity": {
+        "bankKey": "scotland:national-5:biology:roster-c807-75:default",
+        "boardId": "scotland",
+        "qualification": "National 5",
+        "subjectId": "biology",
+        "courseVariantId": "roster-c807-75",
+        "scienceRoute": "",
+        "tier": "",
+        "trackId": "default",
+        "courseVariant": "Baseline roster row; no separate track expansion audited",
+        "courseCodes": [
+          "C807 75"
+        ],
+        "topic": "Cell biology",
+        "sources": [
+          {
+            "title": "National 5 Biology course page",
+            "url": "https://www.sqa.org.uk/sqa/47427.html",
+            "source_kind": "course-page"
+          },
+          {
+            "title": "National 5 Biology course specification",
+            "url": "https://www.sqa.org.uk/sqa/files_ccc/n5-course-spec-biology.pdf",
+            "source_kind": "specification"
+          }
+        ]
+      },
+      "cards": [
+        {
+          "front": "How does active transport differ from diffusion?",
+          "back": "Active transport moves substances across a membrane against their concentration gradient and requires energy. Diffusion is net movement down a concentration gradient and does not require energy."
+        },
+        {
+          "front": "What happens to an enzyme when it is denatured?",
+          "back": "Its shape, including its active site, changes permanently. The substrate no longer fits, so the enzyme cannot catalyse the reaction."
+        }
+      ],
+      "questions": [
+        {
+          "question": "A plant cell is placed in a solution with a higher water concentration than its cell contents. What happens?",
+          "options": [
+            "Water enters by osmosis and the cell becomes turgid.",
+            "Water leaves by osmosis and the cell becomes plasmolysed.",
+            "Water enters by active transport and the cell bursts.",
+            "Water leaves by diffusion and the cell becomes turgid."
+          ],
+          "answerIndex": 0,
+          "explanation": "Water moves by osmosis through the selectively permeable cell membrane from higher to lower water concentration. The cell wall resists expansion, making the cell turgid rather than allowing it to burst."
+        }
+      ],
+      "model": "gpt-6.1-sol",
+      "usage": {
+        "prompt_tokens": 245,
+        "completion_tokens": 274
+      }
+    },
+    {
+      "identity": {
+        "bankKey": "wjec:gcse:biology:gcse-biology-triple-science-separate-biology-route-course-code-3400qs:higher-tier",
+        "boardId": "wjec",
+        "qualification": "GCSE",
+        "subjectId": "biology",
+        "courseVariantId": "gcse-biology-triple-science-separate-biology-route-course-code-3400qs",
+        "scienceRoute": "Triple Science",
+        "tier": "Higher",
+        "trackId": "higher-tier",
+        "courseVariant": "GCSE Biology, Triple Science/separate Biology route, course code 3400QS",
+        "courseCodes": [
+          "3400QS"
+        ],
+        "topic": "Cell biology",
+        "sources": [
+          {
+            "title": "Official course source from audited roster",
+            "url": "https://www.wjec.co.uk/qualifications/biology-gcse/",
+            "source_kind": "official-source"
+          },
+          {
+            "title": "Official course source from audited roster",
+            "url": "https://www.wjec.co.uk/media/m1lm4qb5/wjec-gcse-biology-from-2016-spec.pdf",
+            "source_kind": "official-source"
+          }
+        ]
+      },
+      "cards": [
+        {
+          "front": "How does active transport differ from diffusion?",
+          "back": "Active transport moves substances against their concentration gradient, from lower to higher concentration, using energy from respiration. Diffusion is net movement down a concentration gradient and requires no energy from respiration."
+        },
+        {
+          "front": "Why does a plant cell become turgid in a dilute solution?",
+          "back": "Water enters by osmosis through the partially permeable cell membrane. The vacuole swells and the contents push against the cell wall, which resists further expansion and prevents bursting."
+        }
+      ],
+      "questions": [
+        {
+          "question": "A cell produces and secretes large quantities of protein. Which pair of structures is most directly involved in making these proteins and releasing them from the cell?",
+          "options": [
+            "Ribosomes and cell membrane",
+            "Mitochondria and cell wall",
+            "Chloroplasts and nucleus",
+            "Vacuole and cytoplasm"
+          ],
+          "answerIndex": 0,
+          "explanation": "Ribosomes synthesise proteins. Secretory vesicles fuse with the cell membrane to release proteins outside the cell."
+        }
+      ],
+      "model": "gpt-6.1-sol",
+      "usage": {
+        "prompt_tokens": 260,
+        "completion_tokens": 221
+      }
+    }
+  ],
+  "failures": [],
+  "usage": {
+    "prompt_tokens": 1788,
+    "completion_tokens": 1665,
+    "estimated_usd_at_catalog_rates": 0.020226
+  },
+  "sourceNote": "Course URLs are reused from the existing audited roster and Scotland audit report. This sample is not an approved complete bank and is not indexed by the public bank loader."
+}

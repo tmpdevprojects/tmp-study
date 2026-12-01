@@ -1,6 +1,6 @@
 # TMP Study expanded course and track scope
 
-**Status:** scope enumeration is complete. Content authoring has not started. Cambridge topic mappings remain provisional.
+**Status:** scope enumeration is complete. A 21-item, seven-board sample pilot exists as `pilot-not-published`; full content authoring has not started. The current roster has official HTTPS source URLs for 76 of 364 verified identities; 288 have no source URL and must remain blocked until exact course/code matches are found in the existing audits. Cambridge topic mappings remain provisional and excluded.
 
 The authoring target is **50 flashcards and 54 questions per topic unit**. A topic unit is one unique mapped topic under a valid board, qualification, subject, course variant, and applicable track combination. The roster preserves exact course variants where the audit expanded them. Each entry carries a deterministic bank key so separate specifications and tracks cannot collapse into one subject-level bank.
 
@@ -21,8 +21,8 @@ The authoring target is **50 flashcards and 54 questions per topic unit**. A top
 
 **Including Cambridge International provisionally:** 371 keys, 1,757 base topic units, 1,977 expanded topic units, and 81 route/track packs (76 verified + 5 provisional). This means up to **98,850 flashcards + 106,758 questions = 205,608 planned items**. Cambridge adds 255 provisional topic units; its route set is sourced, but topic-to-syllabus alignment remains unverified.
 
-Implementation note: the current public bank loader still uses the legacy qualification:board:subject identity, and the app does not yet expose the specification-variant/tier combination represented in this roster. Before enabling authored packs, the loader key and course selectors must be upgraded to include course_variant_id and track_id; otherwise distinct routes could collide. No new track banks are published.
-The 50-card/54-question counts are planned quantities, not authored content. No authoring batch has begun. Existing AQA GCSE Mathematics Algebra pilot inventory (300 cards and 300 questions) remains an existing exception to the new per-topic target and is not included as a validated new pack.
+Implementation note: the public v2 bank loader and course selectors now use the exact roster identity, including course variant and track/tier dimensions; progress, bookmarks, saved courses, reviews, quizzes, and lessons are scoped to that identity. The loader requires matching roster topics, HTTPS sources, valid content, and exactly 50 flashcards plus 54 questions per topic. The public bank manifest remains empty until a complete pack passes validation.
+The 50-card/54-question counts are planned quantities, not authored content. A non-published sample pilot has generated 21 items total across one exact identity per verified board (two cards and one question each); it is not a complete bank. Existing AQA GCSE Mathematics Algebra inventory (300 cards and 300 questions) remains legacy content and is not included as a validated new pack.
 
 ## Counting and identity rules
 
