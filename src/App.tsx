@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowDown, ArrowLeft, ArrowRight, ArrowUpRight, BookOpen, Brain, Check, CheckCircle2, ChevronDown,
   CircleHelp, Clock3, Code2, Command, Compass, Copy, FileQuestion, Flame, GraduationCap, Layers3,
@@ -8,13 +8,15 @@ import {
 import { BOARDS, QUALIFICATIONS, SUBJECTS, T_LEVEL_SUBJECTS, V_LEVEL_NOTE, type QualificationId, type Subject } from './data/catalog';
 import { FLASHCARDS, LESSONS, QUIZZES, type Flashcard, type Question } from './data/study';
 import { CONTENT_BANK_FLASHCARDS, CONTENT_BANK_QUESTIONS } from './data/bank';
+import { loadCourseBank, type PublicCourseBank } from './data/bank/public-loader';
+import { COURSE_PACKS } from './data/course-roster';
+import { courseProgressKey, sameCourseIdentity, studyProgressKey, type CourseIdentity } from './data/course-identity';
 import { askPuter, createPracticeCards, createPracticeQuiz } from './lib/puter';
-import { EMPTY_PROGRESS, fetchCloudProgress, pushCloudProgress, readLocalProgress, writeLocalProgress, type ProgressState } from './lib/progress';
+import { EMPTY_PROGRESS, fetchCloudProgress, pushCloudProgress, readLocalProgress, writeLocalProgress, type ProgressState, type SavedCourse } from './lib/progress';
 import { getCurrentUser, getSupabase, getSupabaseConfig, hasSupabaseConfig, saveSupabaseConfig, signIn, signOut, signUp } from './lib/supabase';
 import type { User } from '@supabase/supabase-js';
 
 type Tab = 'home' | 'explore' | 'course' | 'flashcards' | 'quiz' | 'coursework' | 'ai' | 'account';
-type Track = 'Standard' | 'Foundation' | 'Higher' | 'Combined Science' | 'Triple Science';
 type Theme = 'light' | 'dark';
 const TAB_LABELS: Record<Tab, string> = { home: 'Home', explore: 'Explore subjects', course: 'Course room', flashcards: 'Flashcards', quiz: 'Quiz & mocks', coursework: 'Coursework studio', ai: 'Study assistant', account: 'Account & settings' };
 const SETUP_SQL = `create table if not exists public.study_progress (
@@ -55,26 +57,7 @@ function readableError(error: unknown): string {
   if (error instanceof Error) return error.message;
   return 'Something went wrong. Please try again.';
 }
-function renderInlineAssistantText(text: string, keyPrefix: string) {
-  return text.split(/(\*\*[^*]+\*\*|`[^`]+`|\*[^*]+\*)/g).map((part, index) => {
-    const key = `${keyPrefix}-${index}`;
-    if (part.startsWith('**') && part.endsWith('**')) return <strong key={key}>{part.slice(2, -2)}</strong>;
-    if (part.startsWith('`') && part.endsWith('`')) return <code key={key}>{part.slice(1, -1)}</code>;
-    if (part.startsWith('*') && part.endsWith('*')) return <em key={key}>{part.slice(1, -1)}</em>;
-    return <span key={key}>{part}</span>;
-  });
-}
-function AssistantMarkdown({ text }: { text: string }) {
-  const blocks = text.trim().split(/\n\s*\n/).filter(Boolean);
-  return <div className="response-text">{blocks.map((block, index) => {
-    const lines = block.split('\n');
-    const heading = lines.length === 1 ? lines[0].match(/^(#{1,3})\s+(.+)$/) : null;
-    if (heading) return <h3 key={index}>{renderInlineAssistantText(heading[2], `h${index}`)}</h3>;
-    if (lines.every((line) => /^\s*[-*]\s+/.test(line))) return <ul key={index}>{lines.map((line, lineIndex) => <li key={lineIndex}>{renderInlineAssistantText(line.replace(/^\s*[-*]\s+/, ''), `u${index}-${lineIndex}`)}</li>)}</ul>;
-    if (lines.every((line) => /^\s*\d+[.)]\s+/.test(line))) return <ol key={index}>{lines.map((line, lineIndex) => <li key={lineIndex}>{renderInlineAssistantText(line.replace(/^\s*\d+[.)]\s+/, ''), `o${index}-${lineIndex}`)}</li>)}</ol>;
-    return <p key={index}>{lines.map((line, lineIndex) => <span key={lineIndex}>{lineIndex > 0 && <br />}{renderInlineAssistantText(line, `p${index}-${lineIndex}`)}</span>)}</p>;
-  })}</div>;
-}
+const AssistantMarkdown = lazy(() => import('./lib/AssistantMarkdown'));
 function questionSubtopic(question: Question & { tag?: string; track?: string }): string {
   if (question.tag) return question.tag.replace(/^(Foundation|Higher) · /, '');
   const text = question.question.toLowerCase();
@@ -96,14 +79,20 @@ function questionSubtopic(question: Question & { tag?: string; track?: string })
   return 'core practice';
 }
 function hasExplicitScope(item: object): boolean {
-  const scope = item as { qualification?: string; board?: string; track?: string };
-  return Boolean(scope.qualification || scope.board || scope.track);
+  const scope = item as { qualification?: string; board?: string; track?: string; courseVariantId?: string; scienceRoute?: string; tier?: string; trackId?: string };
+  return Boolean(scope.qualification || scope.board || scope.track || scope.courseVariantId || scope.scienceRoute || scope.tier || scope.trackId);
 }
-function contentMatchesScope(item: object, qualification: QualificationId, boardId: string, track: Track): boolean {
-  const scope = item as { qualification?: string; board?: string; track?: string };
-  if (scope.qualification && scope.qualification !== qualification) return false;
-  if (scope.board && scope.board !== boardId) return false;
-  if (track === 'Foundation' && scope.track === 'Higher') return false;
+function contentMatchesScope(item: object, identity: CourseIdentity): boolean {
+  const scope = item as { qualification?: string; board?: string; track?: string; courseVariantId?: string; scienceRoute?: string; tier?: string; trackId?: string };
+  if (scope.qualification && scope.qualification !== identity.qualification) return false;
+  if (scope.board && scope.board !== identity.boardId) return false;
+  if (scope.courseVariantId && scope.courseVariantId !== identity.courseVariantId) return false;
+  if (scope.scienceRoute && scope.scienceRoute !== identity.scienceRoute) return false;
+  if (scope.tier && scope.tier !== identity.tier) return false;
+  if (scope.trackId && scope.trackId !== identity.trackId) return false;
+  if (identity.tier === 'Foundation' && scope.track === 'Higher') return false;
+  if (scope.track === 'Combined Science' && identity.scienceRoute !== 'Combined Science') return false;
+  if (scope.track === 'Triple Science' && identity.scienceRoute !== 'Triple Science') return false;
   // Higher is cumulative: it can include Foundation items as prerequisite review.
   return true;
 }
@@ -111,12 +100,16 @@ function App() {
   const [tab, setTab] = useState<Tab>(() => (location.hash.replace('#/', '') as Tab) || 'home');
   const [qualification, setQualification] = useState<QualificationId>('GCSE');
   const [boardId, setBoardId] = useState('aqa');
-  const [track, setTrack] = useState<Track>('Standard');
+  const [courseVariantId, setCourseVariantId] = useState('');
+  const [scienceRoute, setScienceRoute] = useState('');
+  const [tier, setTier] = useState('');
   const [subjectId, setSubjectId] = useState('mathematics');
   const [topic, setTopic] = useState('Algebra');
   const [searchTerm, setSearchTerm] = useState('');
   const [progress, setProgress] = useState<ProgressState>(() => readLocalProgress());
   const [loadedProgressOwner, setLoadedProgressOwner] = useState('pending');
+  const [courseBank, setCourseBank] = useState<PublicCourseBank | null>(null);
+  const [courseBankLoading, setCourseBankLoading] = useState(false);
   const [user, setUser] = useState<User | null>(null);
   const [authTick, setAuthTick] = useState(0);
   const [email, setEmail] = useState('');
@@ -130,17 +123,19 @@ function App() {
   const [cardIndex, setCardIndex] = useState(0);
   const [flipped, setFlipped] = useState(false);
   const [reviewed, setReviewed] = useState<Record<string, 'again' | 'good' | 'easy'>>({});
-  const [generatedCards, setGeneratedCards] = useState<Flashcard[]>([]);
-  const [quizItems, setQuizItems] = useState<Question[]>([]);
+  const [generatedCards, setGeneratedCards] = useState<{ scopeKey: string; items: Flashcard[] } | null>(null);
+  const [quizItems, setQuizItems] = useState<{ scopeKey: string; items: Question[] } | null>(null);
   const [quizIndex, setQuizIndex] = useState(0);
   const [quizChoice, setQuizChoice] = useState<number | null>(null);
   const [quizDone, setQuizDone] = useState(false);
   const [quizScore, setQuizScore] = useState(0);
   const [aiQuestion, setAiQuestion] = useState('');
-  const [aiOutput, setAiOutput] = useState('');
+  const [aiOutput, setAiOutput] = useState<{ scopeKey: string; text: string } | null>(null);
   const [aiBusy, setAiBusy] = useState(false);
   const [toast, setToast] = useState('');
   const [navOpen, setNavOpen] = useState(false);
+  const [showAllSavedCourses, setShowAllSavedCourses] = useState(false);
+  const [legacySelectionPending, setLegacySelectionPending] = useState(false);
   const [courseTab, setCourseTab] = useState<'overview' | 'lesson' | 'resources'>('overview');
   const [authStateReady, setAuthStateReady] = useState(false);
   const [theme, setTheme] = useState<Theme>(() => {
@@ -153,38 +148,67 @@ function App() {
 
   const selectedSubject = SUBJECTS.find((item) => item.id === subjectId) || SUBJECTS[0];
   const selectedBoard = BOARDS.find((item) => item.id === boardId) || BOARDS[0];
+  const track = [scienceRoute, tier].filter(Boolean).join(' · ') || 'Standard';
+  const coursePacks = useMemo(() => COURSE_PACKS.filter((pack) => pack.qualification === qualification && pack.boardId === boardId && pack.subjectId === subjectId), [qualification, boardId, subjectId]);
+  const selectedCoursePack = coursePacks.find((pack) => pack.courseVariantId === courseVariantId && pack.scienceRoute === scienceRoute && pack.tier === tier) || null;
+  const courseIdentity: CourseIdentity = {
+    boardId, qualification, subjectId,
+    courseVariantId: selectedCoursePack?.courseVariantId || courseVariantId,
+    scienceRoute: selectedCoursePack?.scienceRoute || scienceRoute,
+    tier: selectedCoursePack?.tier || tier,
+    trackId: selectedCoursePack?.trackId || (tier === 'Foundation' ? 'foundation-tier' : tier === 'Higher' ? 'higher-tier' : 'default'),
+  };
+  const studyContextKey = studyProgressKey(courseIdentity, topic);
+  const studyContextKeyRef = useRef(studyContextKey);
+  const aiRequestSequence = useRef(0);
+  studyContextKeyRef.current = studyContextKey;
+  const selectedCourseBank = courseBank && sameCourseIdentity(courseBank, courseIdentity) ? courseBank : null;
   const currentCourseLabel = `${qualification} · ${selectedSubject.title}`;
-  const allCourseSubjects = useMemo(() => SUBJECTS.filter((item) => item.qualifications.includes(qualification)), [qualification]);
+  const savedCourseContext = (course: SavedCourse) => {
+    const rosterPack = COURSE_PACKS.find((pack) => pack.key === course.key);
+    const variant = rosterPack?.courseVariant || course.courseVariantId;
+    const codes = rosterPack?.courseCodes.join('/');
+    const trackLabel = rosterPack?.trackLabel;
+    return [...new Set([variant, codes, trackLabel, course.scienceRoute, course.tier].filter(Boolean))].join(' · ');
+  };
+  const allCourseSubjects = useMemo(() => {
+    const all = SUBJECTS.filter((item) => item.qualifications.includes(qualification));
+    const auditedForBoard = COURSE_PACKS.filter((pack) => pack.qualification === qualification && pack.boardId === boardId);
+    return auditedForBoard.length ? all.filter((item) => auditedForBoard.some((pack) => pack.subjectId === item.id)) : all;
+  }, [qualification, boardId]);
   const visibleSubjects = useMemo(() => allCourseSubjects.filter((item) => `${item.title} ${item.group} ${item.intro}`.toLowerCase().includes(searchTerm.toLowerCase())), [allCourseSubjects, searchTerm]);
   const topicKey = (value: string) => value.toLowerCase().replace(/[^a-z0-9]/g, '');
-  const allSubjectCards = [...(FLASHCARDS[subjectId] || []), ...CONTENT_BANK_FLASHCARDS.filter((item) => item.subjectId === subjectId)];
-  const scopedCourseCards = allSubjectCards.filter((card) => hasExplicitScope(card) && contentMatchesScope(card, qualification, boardId, track));
+  const publicScopedCards = selectedCourseBank ? selectedCourseBank.flashcards.map((card) => ({ ...card, subjectId: selectedCourseBank.subjectId, qualification: selectedCourseBank.qualification, board: selectedCourseBank.boardId, courseVariantId: selectedCourseBank.courseVariantId, scienceRoute: selectedCourseBank.scienceRoute, tier: selectedCourseBank.tier, trackId: selectedCourseBank.trackId })) : [];
+  const allSubjectCards = [...(FLASHCARDS[subjectId] || []), ...CONTENT_BANK_FLASHCARDS.filter((item) => item.subjectId === subjectId), ...publicScopedCards];
+  const scopedCourseCards = allSubjectCards.filter((card) => hasExplicitScope(card) && contentMatchesScope(card, courseIdentity));
   const generalCourseCards = allSubjectCards.filter((card) => !hasExplicitScope(card));
   const scopedTopicCards = scopedCourseCards.filter((card) => topicKey(card.topic).includes(topicKey(topic)) || topicKey(topic).includes(topicKey(card.topic)));
   const generalTopicCards = generalCourseCards.filter((card) => topicKey(card.topic).includes(topicKey(topic)) || topicKey(topic).includes(topicKey(card.topic)));
-  const topicSeedCards = scopedTopicCards.length ? scopedTopicCards : generalTopicCards;
-  const seedCards = topicSeedCards.length ? topicSeedCards : (scopedCourseCards.length ? scopedCourseCards : generalCourseCards);
-  const activeCards = generatedCards.length ? generatedCards : seedCards;
-  const deckKey = `${qualification}:${subjectId}:${topic}`;
+  const topicSeedCards = scopedTopicCards.length ? scopedTopicCards : selectedCourseBank ? [] : generalTopicCards;
+  const seedCards = topicSeedCards.length ? topicSeedCards : selectedCourseBank ? [] : (scopedCourseCards.length ? scopedCourseCards : generalCourseCards);
+  const activeCards = generatedCards?.scopeKey === studyContextKey ? generatedCards.items : seedCards;
+  const deckKey = studyContextKey;
+  const courseTopicProgressKey = studyContextKey;
   const currentCard = activeCards[cardIndex];
-  const allSubjectQuiz = [...(QUIZZES[subjectId] || []), ...CONTENT_BANK_QUESTIONS.filter((item) => item.subjectId === subjectId)];
-  const scopedCourseQuiz = allSubjectQuiz.filter((question) => hasExplicitScope(question) && contentMatchesScope(question, qualification, boardId, track));
+  const publicScopedQuestions = selectedCourseBank ? selectedCourseBank.questions.map((question) => ({ ...question, subjectId: selectedCourseBank.subjectId, qualification: selectedCourseBank.qualification, board: selectedCourseBank.boardId, courseVariantId: selectedCourseBank.courseVariantId, scienceRoute: selectedCourseBank.scienceRoute, tier: selectedCourseBank.tier, trackId: selectedCourseBank.trackId })) : [];
+  const allSubjectQuiz = [...(QUIZZES[subjectId] || []), ...CONTENT_BANK_QUESTIONS.filter((item) => item.subjectId === subjectId), ...publicScopedQuestions];
+  const scopedCourseQuiz = allSubjectQuiz.filter((question) => hasExplicitScope(question) && contentMatchesScope(question, courseIdentity));
   const generalCourseQuiz = allSubjectQuiz.filter((question) => !hasExplicitScope(question));
   const scopedTopicQuiz = scopedCourseQuiz.filter((question) => topicKey(question.topic).includes(topicKey(topic)) || topicKey(topic).includes(topicKey(question.topic)));
   const generalTopicQuiz = generalCourseQuiz.filter((question) => topicKey(question.topic).includes(topicKey(topic)) || topicKey(topic).includes(topicKey(question.topic)));
   const topicSeedQuiz = scopedTopicQuiz.length ? scopedTopicQuiz : generalTopicQuiz;
   const courseSeedQuiz = scopedCourseQuiz.length ? scopedCourseQuiz : generalCourseQuiz;
-  const activeQuiz = quizItems.length ? quizItems : (topicSeedQuiz.length ? topicSeedQuiz : courseSeedQuiz);
+  const activeQuiz = quizItems?.scopeKey === studyContextKey ? quizItems.items : (topicSeedQuiz.length ? topicSeedQuiz : selectedCourseBank ? [] : courseSeedQuiz);
   const currentQuestion = activeQuiz[quizIndex];
-  const courseHasTrackChoice = qualification === 'GCSE' && (selectedSubject.isScience || ['mathematics', 'further-maths'].includes(selectedSubject.id));
-  const isScienceTrack = qualification === 'GCSE' && Boolean(selectedSubject.isScience);
-  const totalCatalogueTopics = SUBJECTS.reduce((sum, item) => sum + item.topics.length, 0);
+  const availableVariantPacks = [...new Map(coursePacks.map((pack) => [pack.courseVariantId, pack])).values()];
+  const availableRoutes = [...new Set(coursePacks.filter((pack) => pack.courseVariantId === courseVariantId).map((pack) => pack.scienceRoute).filter(Boolean))];
+  const availableTiers = [...new Set(coursePacks.filter((pack) => pack.courseVariantId === courseVariantId && pack.scienceRoute === scienceRoute).map((pack) => pack.tier).filter(Boolean))];
   const getTopicInventory = (requestedTopic: string) => {
     const matches = (item: { topic: string }) => topicKey(item.topic).includes(topicKey(requestedTopic)) || topicKey(requestedTopic).includes(topicKey(item.topic));
     const scopedCardsForTopic = scopedCourseCards.filter(matches);
     const scopedQuestionsForTopic = scopedCourseQuiz.filter(matches);
-    const cards = scopedCardsForTopic.length ? scopedCardsForTopic : generalCourseCards.filter(matches);
-    const questions = scopedQuestionsForTopic.length ? scopedQuestionsForTopic : generalCourseQuiz.filter(matches);
+    const cards = scopedCardsForTopic.length ? scopedCardsForTopic : selectedCourseBank ? [] : generalCourseCards.filter(matches);
+    const questions = scopedQuestionsForTopic.length ? scopedQuestionsForTopic : selectedCourseBank ? [] : generalCourseQuiz.filter(matches);
     const subtopics = new Map<string, { cards: number; questions: number }>();
     for (const card of cards) {
       if (!hasExplicitScope(card) || !card.tag) continue;
@@ -209,20 +233,45 @@ function App() {
     setTab(next);
     setNavOpen(false);
     location.hash = `/${next}`;
-    if (next === 'course' && selectedSubject.topics[0]) setTopic(selectedSubject.topics[0]);
   };
   const openSubject = (item: Subject) => {
+    setLegacySelectionPending(false);
     setSubjectId(item.id);
     setTopic(item.topics[0] || 'Overview');
     setCourseTab('overview');
     setCardIndex(0);
     setFlipped(false);
-    setGeneratedCards([]);
-    setQuizItems([]);
+    setGeneratedCards(null);
+    setQuizItems(null);
+    setAiOutput(null);
     go('course');
   };
   const updateProgress = (patch: Partial<ProgressState>) => {
     setProgress((previous) => ({ ...previous, ...patch, lastStudied: new Date().toISOString() }));
+  };
+  const openSavedCourse = (course: SavedCourse) => {
+    setQualification(course.qualification as QualificationId);
+    setBoardId(course.boardId);
+    setSubjectId(course.subjectId);
+    setCourseVariantId(course.courseVariantId || '');
+    setScienceRoute(course.legacyIdentity ? '' : course.scienceRoute || '');
+    setTier(course.legacyIdentity ? '' : course.tier || '');
+    setLegacySelectionPending(Boolean(course.legacyIdentity));
+    setTopic(course.topic);
+    setCourseTab('overview');
+    setNavOpen(false);
+    setTab('course');
+    location.hash = '/course';
+  };
+  const toggleCurrentCourseBookmark = () => {
+    setProgress((previous) => {
+      const key = courseProgressKey(courseIdentity);
+      const existing = previous.savedCourses.find((course) => course.key === key);
+      const bookmarked = !existing?.bookmarked;
+      const savedCourse: SavedCourse = existing || { key, subjectId, qualification, boardId, courseVariantId: courseIdentity.courseVariantId, scienceRoute: courseIdentity.scienceRoute, tier: courseIdentity.tier, trackId: courseIdentity.trackId, track, legacyIdentity: false, topic, lastOpenedAt: new Date().toISOString() };
+      return { ...previous, savedCourses: [ { ...savedCourse, bookmarked }, ...previous.savedCourses.filter((course) => course.key !== key) ] };
+    });
+    notify(currentSavedCourse?.bookmarked ? 'Course removed from bookmarks.' : 'Course added to bookmarks.');
   };
 
   useEffect(() => {
@@ -281,6 +330,22 @@ function App() {
   }, [progress, user?.id, loadedProgressOwner]);
 
   useEffect(() => {
+    let alive = true;
+    setCourseBank(null);
+    setCourseBankLoading(true);
+    loadCourseBank(courseIdentity).then((loaded) => {
+      if (!alive) return;
+      setCourseBank(loaded);
+      setCourseBankLoading(false);
+    });
+    return () => { alive = false; };
+  }, [qualification, boardId, subjectId, courseVariantId, scienceRoute, tier, courseIdentity.trackId]);
+
+  useEffect(() => {
+    if (selectedCourseBank?.topics.length && !selectedCourseBank.topics.includes(topic)) setTopic(selectedCourseBank.topics[0]);
+  }, [selectedCourseBank, topic]);
+
+  useEffect(() => {
     const ownerId = user?.id;
     if (!ownerId || loadedProgressOwner !== ownerId) return;
     const timer = window.setTimeout(() => {
@@ -290,19 +355,44 @@ function App() {
   }, [progress, user?.id, loadedProgressOwner]);
 
   useEffect(() => {
-    if (!courseHasTrackChoice && track !== 'Standard') setTrack('Standard');
-  }, [courseHasTrackChoice, track]);
+    if (loadedProgressOwner === 'pending' || !selectedCoursePack) return;
+    const key = courseProgressKey(courseIdentity);
+    setProgress((previous) => {
+      const existing = previous.savedCourses.find((course) => course.key === key);
+      if (previous.lastCourseKey === key && existing?.topic === topic) return previous;
+      const savedCourse: SavedCourse = { key, bookmarked: existing?.bookmarked || false, subjectId, qualification, boardId, courseVariantId: courseIdentity.courseVariantId, scienceRoute: courseIdentity.scienceRoute, tier: courseIdentity.tier, trackId: courseIdentity.trackId, track, legacyIdentity: false, topic, lastOpenedAt: new Date().toISOString() };
+      return { ...previous, savedCourses: [savedCourse, ...previous.savedCourses.filter((course) => course.key !== key)], lastCourseKey: key };
+    });
+  }, [qualification, boardId, subjectId, courseVariantId, scienceRoute, tier, courseIdentity.trackId, topic, loadedProgressOwner]);
 
   useEffect(() => {
-    setGeneratedCards([]);
-    setQuizItems([]);
+    if (!coursePacks.length) {
+      if (courseVariantId || scienceRoute || tier) { setCourseVariantId(''); setScienceRoute(''); setTier(''); }
+      return;
+    }
+    if (selectedCoursePack || legacySelectionPending) return;
+    const sameVariant = coursePacks.filter((pack) => pack.courseVariantId === courseVariantId);
+    const candidate = sameVariant.find((pack) => pack.scienceRoute === scienceRoute && pack.tier === tier)
+      || sameVariant.find((pack) => pack.scienceRoute === scienceRoute)
+      || coursePacks[0];
+    setCourseVariantId(candidate.courseVariantId);
+    setScienceRoute(candidate.scienceRoute);
+    setTier(candidate.tier);
+  }, [coursePacks, selectedCoursePack, courseVariantId, scienceRoute, tier, legacySelectionPending]);
+
+  useEffect(() => {
+    aiRequestSequence.current += 1;
+    setAiBusy(false);
+    setGeneratedCards(null);
+    setQuizItems(null);
     setCardIndex(0);
     setFlipped(false);
     setQuizIndex(0);
     setQuizChoice(null);
     setQuizDone(false);
     setQuizScore(0);
-  }, [qualification, boardId, track, topic]);
+    setAiOutput(null);
+  }, [qualification, boardId, courseVariantId, scienceRoute, tier, subjectId, topic]);
 
   useEffect(() => {
     if (!currentCard) return;
@@ -330,16 +420,17 @@ function App() {
   }
   function nextCard() { setFlipped(false); setCardIndex((value) => Math.min(value + 1, Math.max(0, activeCards.length - 1))); }
   function previousCard() { setFlipped(false); setCardIndex((value) => Math.max(0, value - 1)); }
-  function startQuiz(items?: Question[]) {
-    const questions = items || (topicSeedQuiz.length ? topicSeedQuiz : courseSeedQuiz);
-    setQuizItems(questions);
+  function startQuiz(items?: Question[], scopeKey = studyContextKey) {
+    const questions = items || (topicSeedQuiz.length ? topicSeedQuiz : selectedCourseBank ? [] : courseSeedQuiz);
+    setQuizItems({ scopeKey, items: questions });
     setQuizIndex(0); setQuizChoice(null); setQuizDone(false); setQuizScore(0);
   }
   function advanceQuiz() {
     if (!currentQuestion || quizChoice === null) return;
     const correct = quizChoice === currentQuestion.answerIndex;
     const nextScore = quizScore + (correct ? 1 : 0);
-    updateProgress({ quizAttempts: progress.quizAttempts + 1, quizCorrect: progress.quizCorrect + (correct ? 1 : 0) });
+    const courseQuiz = progress.quizByCourse[courseTopicProgressKey] || { attempts: 0, correct: 0 };
+    updateProgress({ quizAttempts: progress.quizAttempts + 1, quizCorrect: progress.quizCorrect + (correct ? 1 : 0), quizByCourse: { ...progress.quizByCourse, [courseTopicProgressKey]: { attempts: courseQuiz.attempts + 1, correct: courseQuiz.correct + (correct ? 1 : 0) } } });
     if (quizIndex + 1 >= activeQuiz.length) {
       setQuizScore(nextScore); setQuizDone(true); return;
     }
@@ -372,63 +463,105 @@ function App() {
     catch { notify('Copy was blocked by the browser. Select and copy the SQL shown below.'); setShowSql(true); }
   }
   async function generateCards() {
+    const requestScopeKey = studyContextKey;
+    const requestId = ++aiRequestSequence.current;
     setAiBusy(true);
     try {
-      const cards = await createPracticeCards({ level: qualification, subject: selectedSubject.title, board: selectedBoard.name, track, topic });
-      setGeneratedCards(cards.map((card, index) => ({ ...card, id: `ai-${Date.now()}-${index}`, topic: card.topic || topic, tag: 'AI-generated' })));
+      const cards = await createPracticeCards({ level: qualification, subject: selectedSubject.title, board: selectedBoard.name, courseVariantId: courseIdentity.courseVariantId, scienceRoute: courseIdentity.scienceRoute, tier: courseIdentity.tier, trackId: courseIdentity.trackId, track, topic });
+      if (requestId !== aiRequestSequence.current || requestScopeKey !== studyContextKeyRef.current) return;
+      setGeneratedCards({ scopeKey: requestScopeKey, items: cards.map((card, index) => ({ ...card, id: `ai-${Date.now()}-${index}`, topic: card.topic || topic, tag: 'AI-generated' })) });
       setCardIndex(0); setFlipped(false); notify('Fresh AI flashcards are ready. Check them against your course specification.');
-    } catch (error) { notify(readableError(error)); }
-    finally { setAiBusy(false); }
+    } catch (error) { if (requestId === aiRequestSequence.current && requestScopeKey === studyContextKeyRef.current) notify(readableError(error)); }
+    finally { if (requestId === aiRequestSequence.current) setAiBusy(false); }
   }
   async function generateQuiz() {
+    const requestScopeKey = studyContextKey;
+    const requestId = ++aiRequestSequence.current;
     setAiBusy(true);
     try {
-      const questions = await createPracticeQuiz({ level: qualification, subject: selectedSubject.title, board: selectedBoard.name, track, topic, count: 5 });
+      const questions = await createPracticeQuiz({ level: qualification, subject: selectedSubject.title, board: selectedBoard.name, courseVariantId: courseIdentity.courseVariantId, scienceRoute: courseIdentity.scienceRoute, tier: courseIdentity.tier, trackId: courseIdentity.trackId, track, topic, count: 5 });
+      if (requestId !== aiRequestSequence.current || requestScopeKey !== studyContextKeyRef.current) return;
       const converted = questions.map((question, index) => ({ ...question, id: `aiq-${Date.now()}-${index}`, topic: question.topic || topic }));
-      setQuizItems(converted); startQuiz(converted); notify('An original AI quiz is ready. Check generated answers before relying on them.');
-    } catch (error) { notify(readableError(error)); }
-    finally { setAiBusy(false); }
+      startQuiz(converted, requestScopeKey); notify('An original AI quiz is ready. Check generated answers before relying on them.');
+    } catch (error) { if (requestId === aiRequestSequence.current && requestScopeKey === studyContextKeyRef.current) notify(readableError(error)); }
+    finally { if (requestId === aiRequestSequence.current) setAiBusy(false); }
   }
-  async function askAssistant(text?: string) {
+  async function copyAssistantResponse() {
+    if (!aiOutput || aiOutput.scopeKey !== studyContextKey) return;
+    try { await navigator.clipboard.writeText(aiOutput.text); notify('Study response copied.'); }
+    catch { notify('Copy was blocked by the browser. Select the response text to copy it.'); }
+  }
+  async function askAssistant(text?: string): Promise<boolean> {
+    const requestScopeKey = studyContextKey;
+    const requestId = ++aiRequestSequence.current;
     const actualQuestion = (text || aiQuestion).trim();
-    if (!actualQuestion) { notify('Write a question or pick a prompt to get started.'); return; }
-    setAiBusy(true); setAiOutput('');
-    const prompt = `You are TMP Study’s supportive exam revision tutor. Explain clearly and encourage active recall. Do not invent an exam-board rule or claim that you can see a live specification. Context: qualification ${qualification}; subject ${selectedSubject.title}; exam board ${selectedBoard.name}; tier/track ${track}; topic ${topic}. Learner question: ${actualQuestion}. If board-specific details matter, say what to check in the official specification. Clearly distinguish established subject facts from any uncertainty. Keep the response structured and useful for a learner.`;
-    try { setAiOutput(await askPuter(prompt)); setAiQuestion(actualQuestion); }
-    catch (error) { setAiOutput(`I couldn't connect to Puter AI just now. ${readableError(error)}`); }
-    finally { setAiBusy(false); }
+    if (!actualQuestion) { notify('Write a question or pick a prompt to get started.'); return false; }
+    setAiBusy(true); setAiOutput(null);
+    const prompt = `You are TMP Study’s supportive exam revision tutor. Answer the learner's actual question first. Use a short descriptive heading, concise paragraphs, numbered steps for procedures, a worked example when useful, and a small retrieval check with the answer separated below it. Prefer readable Markdown; do not produce one dense wall of text. Explain clearly and encourage active recall. Do not invent an exam-board rule or claim that you can see a live specification. Context: qualification ${qualification}; subject ${selectedSubject.title}; exam board ${selectedBoard.name}; course variant ${courseIdentity.courseVariantId || 'not specified'}; science route ${courseIdentity.scienceRoute || 'not applicable'}; tier ${courseIdentity.tier || 'not applicable'}; track ID ${courseIdentity.trackId}; topic ${topic}. Treat the current context as authoritative; never carry a previous subject, board, route, tier, course variant, or topic into this answer. Learner question: ${actualQuestion}. If board-specific details matter, say what to check in the official specification. Clearly distinguish established subject facts from any uncertainty. Keep the response structured and useful for a learner.`;
+    try {
+      const response = await askPuter(prompt);
+      if (requestId !== aiRequestSequence.current || requestScopeKey !== studyContextKeyRef.current) return false;
+      setAiOutput({ scopeKey: requestScopeKey, text: response }); setAiQuestion(actualQuestion);
+      return true;
+    } catch (error) {
+      if (requestId !== aiRequestSequence.current || requestScopeKey !== studyContextKeyRef.current) return false;
+      setAiOutput({ scopeKey: requestScopeKey, text: `I couldn't connect to Puter AI just now. ${readableError(error)}` });
+      return true;
+    } finally { if (requestId === aiRequestSequence.current) setAiBusy(false); }
   }
   async function createMock() {
-    const prompt = `Create a complete original ${qualification} ${selectedSubject.title} mock test for TMP Study, aligned only at a broad level with ${selectedBoard.name}. Topic focus: ${topic}. Track: ${track}. Write 10 varied questions with clear instructions, numbered parts, and mark allocations; state a suggested time and total marks. Then give a separate worked answer guide and indicative marking points for every question. Format with clear Markdown headings, short paragraphs, numbered questions, and readable lists. Do not reproduce or imitate an existing board paper or claim this is official. Because no course specification text was supplied, label assumptions and remind the student to compare it with the current official specification.`;
-    await askAssistant(prompt);
-    go('ai');
+    const prompt = `Create a complete original ${qualification} ${selectedSubject.title} mock test for TMP Study, aligned only at a broad level with ${selectedBoard.name}. Course variant: ${courseIdentity.courseVariantId || 'not specified'}. Science route: ${courseIdentity.scienceRoute || 'not applicable'}. Tier: ${courseIdentity.tier || 'not applicable'}. Topic focus: ${topic}. Write 10 varied questions with clear instructions, numbered parts, and mark allocations; state a suggested time and total marks. Then give a separate worked answer guide and indicative marking points for every question. Format with clear Markdown headings, blank lines between sections, numbered questions, and concise readable lists. Use standard Markdown math: $...$ for inline expressions and $$...$$ for display equations; do not use HTML or the \\(...\\) / \\[...\\] delimiter forms. Avoid deeply nested lists. Do not reproduce or imitate an existing board paper or claim this is official. Because no course specification text was supplied, label assumptions and remind the student to compare it with the current official specification.`;
+    if (await askAssistant(prompt)) go('ai');
   }
 
   const progressPercent = progress.quizAttempts ? Math.round((progress.quizCorrect / progress.quizAttempts) * 100) : 0;
-  const storedDeckCompletion = Math.min(activeCards.length, Object.keys(progress.reviews).filter((key) => key.startsWith(deckKey)).length);
-  const topics = selectedSubject.topics;
+  const currentSavedCourseKey = courseProgressKey(courseIdentity);
+  const currentSavedCourse = progress.savedCourses.find((course) => course.key === currentSavedCourseKey);
+  const bookmarkedCourses = progress.savedCourses.filter((course) => course.bookmarked);
+  const progressBySubject = [...new Map(progress.savedCourses.map((course) => [`${course.qualification}:${course.subjectId}`, { qualification: course.qualification, subjectId: course.subjectId }])).values()].map((group) => {
+    const subjectCourses = progress.savedCourses.filter((course) => course.qualification === group.qualification && course.subjectId === group.subjectId);
+    const prefixes = subjectCourses.flatMap((course) => [`${courseProgressKey(course)}:`, ...(course.legacyIdentity ? [`${course.qualification}:${course.boardId}:${course.track}:${course.subjectId}:`] : [])]);
+    const reviewedCards = new Set(Object.keys(progress.reviews).filter((key) => prefixes.some((prefix) => key.startsWith(prefix))));
+    const quizRows = Object.entries(progress.quizByCourse).filter(([key]) => prefixes.some((prefix) => key.startsWith(prefix))).map(([, value]) => value);
+    const attempts = quizRows.reduce((sum, row) => sum + row.attempts, 0);
+    const correct = quizRows.reduce((sum, row) => sum + row.correct, 0);
+    const lessons = new Set(progress.completedLessons.filter((key) => prefixes.some((prefix) => key.startsWith(prefix))));
+    const subject = SUBJECTS.find((item) => item.id === group.subjectId);
+    return { key: `${group.qualification}:${group.subjectId}`, title: subject?.title || group.subjectId, glyph: subject?.glyph || '•', qualification: group.qualification, cards: reviewedCards.size, attempts, correct, lessons: lessons.size, updatedAt: subjectCourses[0]?.lastOpenedAt || '' };
+  }).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+  const storedDeckCompletion = Math.min(activeCards.length, Object.keys(progress.reviews).filter((key) => key.startsWith(`${deckKey}:`)).length);
+  const topics = selectedCourseBank?.topics.length ? selectedCourseBank.topics : selectedCoursePack?.topics.length ? selectedCoursePack.topics : selectedSubject.topics;
   const lessonSubjectId = selectedSubject.id === 'mathematics' ? 'maths' : selectedSubject.id;
   const lessonKey = `${lessonSubjectId}-${topic.toLowerCase().includes('algebra') ? 'algebra' : topic.toLowerCase().includes('cell') ? 'cells' : topic.toLowerCase().includes('bond') ? 'bonding' : topic.toLowerCase().includes('energy') ? 'energy' : topic.toLowerCase().includes('algorithm') ? 'algorithms' : 'general'}`;
+  const lessonProgressKey = `${studyContextKey}:${lessonKey}`;
+  const lessonCompleted = progress.completedLessons.includes(lessonProgressKey);
   const lesson = LESSONS[lessonKey] || null;
 
-  function trackOptions() {
-    if (qualification !== 'GCSE') return null;
-    if (selectedSubject.isScience) return <select value={track} onChange={(event) => setTrack(event.target.value as Track)} aria-label="Science tier"><option value="Standard">Choose science route</option><option value="Foundation">Foundation</option><option value="Higher">Higher</option>{selectedSubject.id === 'combined-science' ? <option value="Combined Science">Combined Science</option> : <option value="Triple Science">Triple Science</option>}</select>;
-    if (['mathematics', 'further-maths'].includes(selectedSubject.id)) return <select value={track} onChange={(event) => setTrack(event.target.value as Track)} aria-label="Maths tier"><option value="Standard">Choose tier</option><option value="Foundation">Foundation</option><option value="Higher">Higher</option></select>;
-    return null;
-  }
   function selectContext() {
     return <div className="context-controls">
-      <label><span>Qualification</span><select value={qualification} onChange={(event) => { setQualification(event.target.value as QualificationId); setTrack('Standard'); }} aria-label="Qualification">{QUALIFICATIONS.map((item) => <option key={item.id} value={item.id}>{item.short}</option>)}</select></label>
-      <label><span>Exam board</span><select value={boardId} onChange={(event) => setBoardId(event.target.value)} aria-label="Exam board">{BOARDS.map((board) => <option key={board.id} value={board.id}>{board.name}</option>)}</select></label>
-      {trackOptions() && <label><span>Track</span>{trackOptions()}</label>}
+      <label><span>Qualification</span><select value={qualification} onChange={(event) => { setLegacySelectionPending(false); setQualification(event.target.value as QualificationId); }} aria-label="Qualification">{QUALIFICATIONS.map((item) => <option key={item.id} value={item.id}>{item.short}</option>)}</select></label>
+      <label><span>Exam board</span><select value={boardId} onChange={(event) => { setLegacySelectionPending(false); setBoardId(event.target.value); }} aria-label="Exam board">{BOARDS.map((board) => <option key={board.id} value={board.id}>{board.name}</option>)}</select></label>
+      {(availableVariantPacks.length > 1 || legacySelectionPending) && <label><span>Course variant</span><select value={courseVariantId} onChange={(event) => {
+        const nextPacks = coursePacks.filter((pack) => pack.courseVariantId === event.target.value);
+        const next = nextPacks.find((pack) => pack.scienceRoute === scienceRoute && pack.tier === tier) || nextPacks[0];
+        setLegacySelectionPending(false);
+        setCourseVariantId(event.target.value);
+        if (next) { setScienceRoute(next.scienceRoute); setTier(next.tier); }
+      }} aria-label="Course variant">{availableVariantPacks.map((pack) => <option key={pack.courseVariantId} value={pack.courseVariantId}>{pack.courseCodes[0] || pack.courseVariantId}</option>)}</select></label>}
+      {availableRoutes.length > 0 && <label><span>Science route</span><select value={scienceRoute} onChange={(event) => {
+        const next = coursePacks.find((pack) => pack.courseVariantId === courseVariantId && pack.scienceRoute === event.target.value && pack.tier === tier)
+          || coursePacks.find((pack) => pack.courseVariantId === courseVariantId && pack.scienceRoute === event.target.value);
+        setScienceRoute(event.target.value);
+        if (next) setTier(next.tier);
+      }} aria-label="Science route">{availableRoutes.map((route) => <option key={route} value={route}>{route}</option>)}</select></label>}
+      {availableTiers.length > 0 && <label><span>Tier</span><select value={tier} onChange={(event) => setTier(event.target.value)} aria-label="Course tier">{availableTiers.map((value) => <option key={value} value={value}>{value}</option>)}</select></label>}
     </div>;
   }
   function boardResourceButtons() {
     return <div className="resource-link-row"><a className="resource-button" href={selectedBoard.specUrl} target="_blank" rel="noreferrer"><BookOpen size={16} /> Specification <ArrowUpRight size={14} /></a><a className="resource-button" href={selectedBoard.papersUrl} target="_blank" rel="noreferrer"><FileQuestion size={16} /> Past papers <ArrowUpRight size={14} /></a></div>;
   }
   function CourseContext() {
-    return <div className="course-context"><div className="course-context-inner"><span className="kicker">YOUR COURSE</span><strong>{selectedSubject.title}</strong><div>{qualification} <span>·</span> {selectedBoard.name}</div>{track !== 'Standard' && <em>{track}</em>}</div></div>;
+    return <div className="course-context"><div className="course-context-inner"><span className="kicker">YOUR COURSE</span><strong>{selectedSubject.title}</strong><div>{qualification} <span>·</span> {selectedBoard.name}</div>{selectedCoursePack?.courseCodes[0] && <small>{selectedCoursePack.courseCodes[0]}</small>}{scienceRoute && <em>{scienceRoute}</em>}{tier && <em>{tier} tier</em>}</div></div>;
   }
   function SubjectCard({ item }: { item: Subject }) {
     return <button className="subject-card" onClick={() => openSubject(item)}>
@@ -445,7 +578,7 @@ function App() {
         {(['home', 'explore', 'flashcards', 'quiz', 'coursework', 'ai'] as Tab[]).map((item) => <button key={item} className={`nav-item ${tab === item || (item === 'explore' && tab === 'course') ? 'active' : ''}`} onClick={() => go(item)}><NavIcon tab={item} /><span>{TAB_LABELS[item]}</span>{item === 'ai' && <span className="nav-spark">NEW</span>}</button>)}
       </nav>
       <div className="sidebar-course-label"><span>MY COURSE</span><button aria-label="Explore all courses" onClick={() => go('explore')}><ArrowUpRight size={14} /></button></div>
-      <button className={`course-mini ${tab === 'course' ? 'selected' : ''}`} onClick={() => go('course')}><span className="course-mini-icon">{selectedSubject.glyph}</span><span><strong>{selectedSubject.title}</strong><small>{qualification} · {selectedBoard.name}</small></span><ChevronDown size={15} /></button>
+      <button className={`course-mini ${tab === 'course' ? 'selected' : ''}`} onClick={() => go('course')}><span className="course-mini-icon">{selectedSubject.glyph}</span><span><strong>{selectedSubject.title}</strong><small>{qualification} · {selectedBoard.name}{selectedCoursePack?.courseCodes[0] ? ` · ${selectedCoursePack.courseCodes[0]}` : ''}{scienceRoute ? ` · ${scienceRoute}` : ''}{tier ? ` · ${tier}` : ''}</small></span><ChevronDown size={15} /></button>
       <div className="sidebar-spacer" />
       <div className="free-note"><span className="free-dot" /><div><strong>Always free</strong><small>No paywalls. Ever.</small></div></div>
       <button className={`nav-item account-nav ${tab === 'account' ? 'active' : ''}`} onClick={() => go('account')}><NavIcon tab="account" /><span>{user ? (user.email || 'Your account') : 'Account & settings'}</span><span className={`account-dot ${user ? 'signed-in' : ''}`} /></button>
@@ -469,6 +602,8 @@ function App() {
             <button className="action-card butter-card" onClick={() => go('quiz')}><span className="action-icon"><FileQuestion /></span><span className="action-count">02</span><strong>Check what stuck</strong><p>Quick quizzes, then feedback that helps.</p><span className="action-cta">Take a quiz <ArrowRight size={15} /></span></button>
             <button className="action-card mint-card" onClick={() => go('ai')}><span className="action-icon"><Sparkles /></span><span className="action-count">03</span><strong>Ask a better question</strong><p>Get a fresh explanation from your study assistant.</p><span className="action-cta">Talk it through <ArrowRight size={15} /></span></button>
           </section>
+          <section className="panel saved-courses-panel"><div className="panel-top"><div><span className="eyebrow">YOUR COURSE LIBRARY</span><small className="library-caption">Courses save automatically; bookmarks stay easy to find.</small></div><button className={`bookmark-course-button ${currentSavedCourse?.bookmarked ? 'is-bookmarked' : ''}`} onClick={toggleCurrentCourseBookmark} aria-pressed={Boolean(currentSavedCourse?.bookmarked)}><Star size={14} fill={currentSavedCourse?.bookmarked ? 'currentColor' : 'none'} />{currentSavedCourse?.bookmarked ? 'Bookmarked' : 'Bookmark current course'}</button></div>{bookmarkedCourses.length > 0 && <div className="bookmarked-course-list"><span className="eyebrow"><Star size={12} fill="currentColor" /> BOOKMARKED</span>{bookmarkedCourses.map((course) => { const subject = SUBJECTS.find((item) => item.id === course.subjectId); const board = BOARDS.find((item) => item.id === course.boardId); return <button key={course.key} onClick={() => openSavedCourse(course)}><strong>{subject?.title || course.subjectId}</strong><small>{course.qualification} · {board?.name || course.boardId}{savedCourseContext(course) ? ` · ${savedCourseContext(course)}` : ''}</small></button>; })}</div>}<div className="saved-course-list">{progress.savedCourses.length ? progress.savedCourses.slice(0, showAllSavedCourses ? progress.savedCourses.length : 8).map((course) => { const subject = SUBJECTS.find((item) => item.id === course.subjectId); const board = BOARDS.find((item) => item.id === course.boardId); return <button className="saved-course-item" key={course.key} onClick={() => openSavedCourse(course)}><span className="saved-course-glyph">{subject?.glyph || '•'}</span><span><strong>{subject?.title || course.subjectId}</strong><small>{course.qualification} · {board?.name || course.boardId}{savedCourseContext(course) ? ` · ${savedCourseContext(course)}` : ''} · {course.topic}</small></span><ArrowRight size={15} /></button>; }) : <p className="saved-course-empty">Open a course and your qualification, board, track and last topic will be saved here.</p>}</div>{progress.savedCourses.length > 8 && <button className="text-button saved-courses-toggle" onClick={() => setShowAllSavedCourses((value) => !value)}>{showAllSavedCourses ? 'Show fewer courses' : `Show all ${progress.savedCourses.length} saved courses`} <ArrowRight size={14} /></button>}<p className="saved-course-note">Course choices and study progress save on this device. Sign in to sync with your configured Supabase progress table; cross-device sync depends on that table being set up.</p></section>
+          <section className="panel subject-progress-panel"><div className="panel-top"><div><span className="eyebrow">PROGRESS BY SUBJECT</span><small className="library-caption">Your practice, lessons and quiz results across saved courses.</small></div><button className="text-button" onClick={() => go('account')}>Overall progress <ArrowRight size={14} /></button></div>{progressBySubject.length ? <div className="subject-progress-list">{progressBySubject.slice(0, 8).map((item) => <div className="subject-progress-row" key={item.key}><span className="saved-course-glyph">{item.glyph}</span><div className="subject-progress-main"><strong>{item.title}</strong><small>{item.qualification} · {item.cards} card reviews · {item.lessons} lessons</small></div><div className="subject-progress-metric"><b>{item.attempts ? `${Math.round(item.correct / item.attempts * 100)}%` : '—'}</b><small>{item.attempts ? `${item.attempts} quiz answers` : 'No quiz yet'}</small></div></div>)}</div> : <p className="saved-course-empty">Study a course to start building a subject-by-subject progress picture.</p>}</section>
           <section className="home-lower"><div className="panel study-plan-panel"><div className="panel-top"><span className="eyebrow">YOUR COURSE</span><button className="icon-button" onClick={() => go('explore')} aria-label="Change course"><ArrowUpRight size={16} /></button></div><h3>Study something<br />that matters.</h3><p>Choose your qualification and board first. Your route stays with each lesson and paper link.</p><div className="compact-context">{selectContext()}</div><button className="button button-dark" onClick={() => go('explore')}>Explore subjects <Compass size={16} /></button></div><div className="panel progress-panel"><div className="panel-top"><span className="eyebrow">YOUR RHYTHM</span><Flame size={18} className="flame-icon" /></div><div className="progress-big">{progress.cardsReviewed}<small>cards reviewed</small></div><div className="progress-divider" /><div className="progress-stats"><div><span>QUIZ ACCURACY</span><b>{progressPercent}%</b></div><div><span>LESSONS DONE</span><b>{progress.completedLessons.length}</b></div></div><button className="text-button" onClick={() => go('account')}>{user ? 'Synced to your account' : 'Study on this device'} <ArrowRight size={15} /></button></div></section>
           <p className="fine-print">Study content is designed to support your learning. Always check the current specification for your exact course. <a href="mailto:support@tmp-inc.uk">Contact support</a>.</p>
         </>}
@@ -486,17 +621,17 @@ function App() {
 
         {tab === 'course' && <>
           <section className="course-head"><div><div className="eyebrow">COURSE ROOM <span className="eyebrow-line" /></div><h1>{selectedSubject.title}<br /><em>{qualification} revision.</em></h1><p>{selectedSubject.intro}</p></div><div className="course-head-mark"><span>{selectedSubject.glyph}</span><small>{selectedSubject.group.toUpperCase()}</small></div></section>
-          <div className="course-meta-row"><div className="course-meta-tags"><span>{qualification}</span><span>{selectedBoard.name}</span>{track !== 'Standard' && <span>{track}</span>}</div>{selectContext()}</div>
+          <div className="course-meta-row">{legacySelectionPending && <p className="fine-print">This saved course predates variant-safe tracking. Select the exact course variant and any route/tier before continuing so older progress is not assigned to the wrong course.</p>}<div className="course-meta-tags"><span>{qualification}</span><span>{selectedBoard.name}</span>{track !== 'Standard' && <span>{track}</span>}</div><button className={`bookmark-course-button ${currentSavedCourse?.bookmarked ? 'is-bookmarked' : ''}`} onClick={toggleCurrentCourseBookmark} aria-pressed={Boolean(currentSavedCourse?.bookmarked)}><Star size={15} fill={currentSavedCourse?.bookmarked ? 'currentColor' : 'none'} />{currentSavedCourse?.bookmarked ? 'Bookmarked' : 'Bookmark course'}</button>{selectContext()}</div>
           <div className="course-tabs"><button className={courseTab === 'overview' ? 'active' : ''} onClick={() => setCourseTab('overview')}>Course map</button><button className={courseTab === 'lesson' ? 'active' : ''} onClick={() => setCourseTab('lesson')}>Smart lesson</button><button className={courseTab === 'resources' ? 'active' : ''} onClick={() => setCourseTab('resources')}>Board resources</button></div>
           <div className="course-direct-mock"><button className="text-button" onClick={createMock}><FileQuestion size={15} /> Build a {selectedSubject.title} mock test · 10 questions + answer guide <ArrowRight size={14} /></button></div>
-          {courseTab === 'overview' && <div className="course-layout"><section className="topic-panel"><div className="panel-top"><span className="eyebrow">COURSE MAP</span><span className="unit-count">{topics.length} topic starters</span></div><div className="topic-list">{topics.map((item, index) => <button key={item} className={`topic-row ${topic === item ? 'selected' : ''}`} onClick={() => { setTopic(item); setCourseTab('lesson'); }}><span className="topic-index">{String(index + 1).padStart(2, '0')}</span><span><strong>{item}</strong><small>{getTopicInventory(item).cards} flashcards · {getTopicInventory(item).questions} questions loaded</small>{getTopicInventory(item).subtopics.length > 0 && <small className="topic-subtopic-counts">{getTopicInventory(item).subtopics.map((subtopic) => `${subtopic.name}: ${subtopic.cards} cards / ${subtopic.questions} questions`).join(' · ')}</small>}</span><ArrowRight size={16} /></button>)}</div><p className="course-honesty">Counts show built-in material currently loaded for each topic; small counts mean the built-in starter bank is thin, not that the syllabus is short. Use Puter to create extra practice; generated items are separate. The catalogue-wide goal is 200 flashcards + 200 questions for each of {totalCatalogueTopics} topic starters ({totalCatalogueTopics * 400} revision items). That total is a target, not a claim that every topic is already filled. Use your board’s links to check the exact course.</p></section><aside className="course-side"><div className="panel source-panel"><span className="eyebrow">YOUR EXAM BOARD</span><h3>{selectedBoard.name}</h3><p>{selectedBoard.note}</p>{boardResourceButtons()}</div><div className="panel quick-actions"><span className="eyebrow">PRACTISE THIS COURSE</span><button onClick={() => go('flashcards')}><LibraryBig size={17} /> Review flashcards <ArrowRight size={15} /></button><button onClick={() => { startQuiz(); go('quiz'); }}><FileQuestion size={17} /> Take a quick quiz <ArrowRight size={15} /></button><button onClick={() => go('coursework')}><Target size={17} /> Coursework & projects <ArrowRight size={15} /></button></div></aside></div>}
-          {courseTab === 'lesson' && <section className="lesson-panel"><div className="lesson-main"><div className="eyebrow">LESSON STARTER <span className="lesson-ai-label">REVIEW THE SPECIFICATION</span></div><h2>{lesson?.title || topic}</h2><p className="lesson-summary">{lesson?.summary || `Use this topic page to build a clear explanation of ${topic.toLowerCase()} in ${selectedSubject.title}. Add the exact learning objective from your current ${selectedBoard.name} specification, then ask the study assistant to explain it step by step.`}</p><div className="lesson-step-list">{(lesson?.steps || ['Write the specific idea or process you need to learn.', 'Define key terms before using them in an explanation.', 'Use one worked example or piece of evidence.', 'Close the notes and retrieve the idea from memory.']).map((step, index) => <div key={step} className="lesson-step"><span>{String(index + 1).padStart(2, '0')}</span><p>{step}</p></div>)}</div><div className="lesson-check"><div><span className="eyebrow">QUICK CHECK</span><p>{lesson?.checkpoint || `In your own words, explain one important idea in ${topic.toLowerCase()}. What evidence or example supports it?`}</p></div><button className="button button-dark" onClick={() => { setAiQuestion(`Give me a hint for this checkpoint: ${lesson?.checkpoint || topic}`); go('ai'); }}>Get a hint <Sparkles size={15} /></button></div><p className="source-note">{lesson?.sourceNote || 'Course topic starter; enrich this page with your exact objective and verify board-specific detail.'}</p></div><aside className="lesson-aside"><div className="lesson-aside-top"><Sparkles /><span>MAKE IT CLICK</span></div><h3>Need a different explanation?</h3><p>Ask Puter to explain this topic at your level. AI answers can be wrong, so check the course source.</p><button className="button button-lilac" onClick={() => { setAiQuestion(`Teach me ${topic} in ${selectedSubject.title}. Start with the core idea, one worked example, and three retrieval questions.`); go('ai'); }}>Explain with AI <ArrowRight size={15} /></button><div className="lesson-aside-divider" /><button className="text-button" onClick={() => go('flashcards')}>Try flashcards <ArrowRight size={15} /></button></aside></section>}
+          {courseTab === 'overview' && <div className="course-layout"><section className="topic-panel"><div className="panel-top"><span className="eyebrow">COURSE MAP</span><span className="unit-count">{courseBankLoading ? 'Loading course bank…' : `${topics.length} topics`}</span></div><div className="topic-list">{topics.map((item, index) => <button key={item} className={`topic-row ${topic === item ? 'selected' : ''}`} onClick={() => { setTopic(item); setCourseTab('lesson'); }}><span className="topic-index">{String(index + 1).padStart(2, '0')}</span><span><strong>{item}</strong><small>{getTopicInventory(item).cards} flashcards · {getTopicInventory(item).questions} questions loaded</small>{getTopicInventory(item).subtopics.length > 0 && <small className="topic-subtopic-counts">{getTopicInventory(item).subtopics.map((subtopic) => `${subtopic.name}: ${subtopic.cards} cards / ${subtopic.questions} questions`).join(' · ')}</small>}</span><ArrowRight size={16} /></button>)}</div><p className="course-honesty">Counts show built-in material currently loaded for each topic; small counts mean the built-in starter bank is thin, not that the syllabus is short. Use Puter to create extra practice; generated items are separate. The current target is at least 50 flashcards + 54 questions for each topic in every verified board/qualification course. Each course bank must be researched and counted separately; counts above show only material actually loaded here. Use your board’s links to check the exact course.</p></section><aside className="course-side"><div className="panel source-panel"><span className="eyebrow">YOUR EXAM BOARD</span><h3>{selectedBoard.name}</h3><p>{selectedBoard.note}</p>{boardResourceButtons()}</div><div className="panel quick-actions"><span className="eyebrow">PRACTISE THIS COURSE</span><button onClick={() => go('flashcards')}><LibraryBig size={17} /> Review flashcards <ArrowRight size={15} /></button><button onClick={() => { startQuiz(); go('quiz'); }}><FileQuestion size={17} /> Take a quick quiz <ArrowRight size={15} /></button><button onClick={() => go('coursework')}><Target size={17} /> Coursework & projects <ArrowRight size={15} /></button></div></aside></div>}
+          {courseTab === 'lesson' && <section className="lesson-panel"><div className="lesson-main"><div className="eyebrow">LESSON STARTER <span className="lesson-ai-label">REVIEW THE SPECIFICATION</span></div><h2>{lesson?.title || topic}</h2><p className="lesson-summary">{lesson?.summary || `Use this topic page to build a clear explanation of ${topic.toLowerCase()} in ${selectedSubject.title}. Add the exact learning objective from your current ${selectedBoard.name} specification, then ask the study assistant to explain it step by step.`}</p><div className="lesson-step-list">{(lesson?.steps || ['Write the specific idea or process you need to learn.', 'Define key terms before using them in an explanation.', 'Use one worked example or piece of evidence.', 'Close the notes and retrieve the idea from memory.']).map((step, index) => <div key={step} className="lesson-step"><span>{String(index + 1).padStart(2, '0')}</span><p>{step}</p></div>)}</div><div className="lesson-check"><div><span className="eyebrow">QUICK CHECK</span><p>{lesson?.checkpoint || `In your own words, explain one important idea in ${topic.toLowerCase()}. What evidence or example supports it?`}</p></div><button className="button button-dark" onClick={() => { setAiQuestion(`Give me a hint for this checkpoint: ${lesson?.checkpoint || topic}`); go('ai'); }}>Get a hint <Sparkles size={15} /></button></div><p className="source-note">{lesson?.sourceNote || 'Course topic starter; enrich this page with your exact objective and verify board-specific detail.'}</p><button className={`button ${lessonCompleted ? 'button-lilac' : 'button-dark'} lesson-completion-button`} onClick={() => updateProgress({ completedLessons: lessonCompleted ? progress.completedLessons.filter((item) => item !== lessonProgressKey) : [...progress.completedLessons, lessonProgressKey] })}>{lessonCompleted ? <><CheckCircle2 size={16} /> Lesson completed</> : <>Mark lesson complete <Check size={15} /></>}</button></div><aside className="lesson-aside"><div className="lesson-aside-top"><Sparkles /><span>MAKE IT CLICK</span></div><h3>Need a different explanation?</h3><p>Ask Puter to explain this topic at your level. AI answers can be wrong, so check the course source.</p><button className="button button-lilac" onClick={() => { setAiQuestion(`Teach me ${topic} in ${selectedSubject.title}. Start with the core idea, one worked example, and three retrieval questions.`); go('ai'); }}>Explain with AI <ArrowRight size={15} /></button><div className="lesson-aside-divider" /><button className="text-button" onClick={() => go('flashcards')}>Try flashcards <ArrowRight size={15} /></button></aside></section>}
           {courseTab === 'resources' && <section className="resource-page"><div className="panel resource-main"><span className="eyebrow">OFFICIAL SOURCE</span><h2>Start with the specification.</h2><p>{selectedBoard.note} Match the subject name, qualification code, tier and teaching cohort shown by your teacher.</p>{boardResourceButtons()}<div className="resource-caution"><ShieldCheck /><p>Some recent papers, examiner materials or mark schemes are restricted to registered centres. TMP Study links to official sources; it does not host or reproduce exam-board papers.</p></div></div><div className="resource-main"><span className="eyebrow">MORE OFFICIAL ROUTES</span><div className="resource-board-stack">{BOARDS.map((board) => <div key={board.id}><span>{board.name}</span><a href={board.papersUrl} target="_blank" rel="noreferrer">Past papers <ArrowUpRight size={14} /></a><a href={board.specUrl} target="_blank" rel="noreferrer">Specifications <ArrowUpRight size={14} /></a></div>)}</div></div></section>}
         </>}
 
         {tab === 'flashcards' && <>
           <section className="page-intro compact-intro"><div className="eyebrow">RETRIEVE · REPEAT · REMEMBER <span className="eyebrow-line" /></div><h1>Flip into<br /><em>focus.</em></h1><p>Say the answer first. Flip only when you’re ready. Mark how it felt to help shape your review.</p></section>
-          <section className="study-context-strip"><div className="context-subject"><span className="context-glyph">{selectedSubject.glyph}</span><div><span className="eyebrow">TODAY’S DECK</span><strong>{selectedSubject.title}</strong></div></div>{selectContext()}<label className="topic-select-label"><span>Topic</span><select value={topic} onChange={(event) => { setTopic(event.target.value); setCardIndex(0); setFlipped(false); }} aria-label="Flashcard topic">{selectedSubject.topics.map((item) => <option key={item}>{item}</option>)}</select></label></section>
+          <section className="study-context-strip"><div className="context-subject"><span className="context-glyph">{selectedSubject.glyph}</span><div><span className="eyebrow">TODAY’S DECK</span><strong>{selectedSubject.title}</strong></div></div>{selectContext()}<label className="topic-select-label"><span>Topic</span><select value={topic} onChange={(event) => { setTopic(event.target.value); setCardIndex(0); setFlipped(false); }} aria-label="Flashcard topic">{topics.map((item) => <option key={item}>{item}</option>)}</select></label></section>
           <section className="flashcard-stage">
             <div className="flashcard-topline"><span>{activeCards.length ? `${String(Math.min(cardIndex + 1, activeCards.length)).padStart(2, '0')} / ${String(activeCards.length).padStart(2, '0')}` : 'READY WHEN YOU ARE'}</span><span>{storedDeckCompletion} reviewed in this deck</span>{activeCards.length > 0 && <button className="text-button" onClick={generateCards} disabled={aiBusy}><Sparkles size={14} /> {aiBusy ? 'Making cards…' : 'Create an AI deck'}</button>}<button className="text-button" onClick={() => { setCardIndex(0); setFlipped(false); }}>Restart <RotateCcw size={14} /></button></div>
             {currentCard ? <>
@@ -510,7 +645,7 @@ function App() {
 
         {tab === 'quiz' && <>
           <section className="page-intro compact-intro"><div className="eyebrow">LOW-STAKES PRACTICE <span className="eyebrow-line" /></div><h1>Check what<br /><em>stuck.</em></h1><p>Quick retrieval practice with a useful explanation after every answer.</p></section>
-          <section className="quiz-context panel">{selectContext()}<div className="quiz-topic"><span>Topic focus</span><select value={topic} onChange={(event) => setTopic(event.target.value)}>{selectedSubject.topics.map((item) => <option key={item}>{item}</option>)}</select></div><button className="button button-lilac" onClick={generateQuiz} disabled={aiBusy}><Sparkles size={16} /> {aiBusy ? 'Building a quiz…' : 'Create new AI quiz'}</button></section>
+          <section className="quiz-context panel">{selectContext()}<div className="quiz-topic"><span>Topic focus</span><select value={topic} onChange={(event) => setTopic(event.target.value)}>{topics.map((item) => <option key={item}>{item}</option>)}</select></div><button className="button button-lilac" onClick={generateQuiz} disabled={aiBusy}><Sparkles size={16} /> {aiBusy ? 'Building a quiz…' : 'Create new AI quiz'}</button></section>
           {!activeQuiz.length ? <div className="empty-state quiz-empty"><FileQuestion /><h3>Choose a subject and make a fresh quiz.</h3><p>Built-in starter questions are available for core subjects; Puter can draft an original quiz for other topics.</p><button className="button button-dark" onClick={generateQuiz} disabled={aiBusy}>Create a quiz <Sparkles size={15} /></button></div> : quizDone ? <section className="quiz-result panel"><span className="eyebrow">SESSION COMPLETE</span><div className="result-score">{quizScore}<span> / {activeQuiz.length}</span></div><h2>{quizScore === activeQuiz.length ? 'A clean sweep.' : 'Good practice.'}</h2><p>Every answer is information. Review what felt uncertain, then have another go later.</p><button className="button button-dark" onClick={() => startQuiz(activeQuiz)}><RotateCcw size={15} /> Try again</button><button className="text-button" onClick={() => go('flashcards')}>Review flashcards <ArrowRight size={14} /></button></section> : <section className="quiz-card panel"><div className="quiz-progress-top"><span className="eyebrow">QUESTION {String(quizIndex + 1).padStart(2, '0')} <span>OF {String(activeQuiz.length).padStart(2, '0')}</span></span><div className="quiz-progress-track"><i style={{ width: `${((quizIndex + 1) / activeQuiz.length) * 100}%` }} /></div></div><span className="topic-chip">{currentQuestion.topic || topic}</span><h2>{currentQuestion.question}</h2><div className="answer-options">{currentQuestion.options.map((option, index) => <button key={`${currentQuestion.id}-${index}`} onClick={() => quizChoice === null && setQuizChoice(index)} className={`answer-option ${quizChoice === index ? (index === currentQuestion.answerIndex ? 'correct' : 'incorrect') : ''} ${quizChoice !== null && index === currentQuestion.answerIndex ? 'show-correct' : ''}`}><span>{String.fromCharCode(65 + index)}</span>{option}{quizChoice !== null && index === currentQuestion.answerIndex && <Check size={17} />}</button>)}</div>{quizChoice !== null && <div className={`quiz-explanation ${quizChoice === currentQuestion.answerIndex ? 'is-correct' : 'is-wrong'}`}><strong>{quizChoice === currentQuestion.answerIndex ? 'That’s right.' : 'Not quite — here’s why.'}</strong><p>{currentQuestion.explanation}</p></div>}<div className="quiz-bottom"><span><ShieldCheck size={15} /> Original revision practice</span><button className="button button-dark" disabled={quizChoice === null} onClick={advanceQuiz}>{quizIndex + 1 === activeQuiz.length ? 'See results' : 'Next question'} <ArrowRight size={15} /></button></div></section>}
           <p className="fine-print centered">Some built-in questions are original TMP Study practice. AI-generated questions are not official exam-board material and may need checking.</p>
         </>}
@@ -522,14 +657,14 @@ function App() {
 
         {tab === 'ai' && <>
           <section className="page-intro ai-intro"><div className="eyebrow">PUTER-POWERED · YOU’RE IN CONTROL <span className="eyebrow-line" /></div><h1>Let’s make it<br /><em>make sense.</em></h1><p>Your study companion can explain a topic, give you a fresh angle, or generate original practice. AI can be wrong—always check exam-specific details.</p></section>
-          <div className="ai-context-card">{selectContext()}<div className="ai-current-topic"><span>Current topic</span><select value={topic} onChange={(event) => setTopic(event.target.value)}>{selectedSubject.topics.map((item) => <option key={item}>{item}</option>)}</select></div></div>
-          <section className="ai-workspace"><div className="ai-prompt-column"><span className="eyebrow">TRY A PROMPT</span><button onClick={() => askAssistant(`Explain ${topic} in ${selectedSubject.title} in simple steps, then ask me three retrieval questions.`)}><span className="prompt-icon"><Brain /></span><span><b>Explain a tricky topic</b><small>One clear explanation, three recall questions.</small></span><ArrowRight size={16} /></button><button onClick={() => { generateCards(); }}><span className="prompt-icon"><Layers3 /></span><span><b>Make a flashcard deck</b><small>Fresh cards for {topic.toLowerCase()}.</small></span><ArrowRight size={16} /></button><button onClick={() => createMock()}><span className="prompt-icon"><FileQuestion /></span><span><b>Build a full mock test</b><small>10 original questions, marks and worked answers.</small></span><ArrowRight size={16} /></button><div className="ai-safety-note"><ShieldCheck size={17} /><p>Your question is sent to Puter to generate a response. Don’t enter personal details. Generated work is a study aid, not verified board content.</p></div></div><div className="ai-chat-column"><div className="chat-header"><span className="ai-avatar"><Sparkles size={17} /></span><div><b>TMP Study assistant</b><small>Powered by Puter AI · optional</small></div><span className="online-light" /></div><div className="chat-body">{aiOutput ? <div className="assistant-response"><span className="response-label">STUDY RESPONSE · AI GENERATED</span><AssistantMarkdown text={aiOutput} /><p className="response-footnote">Check facts and course-specific rules against your current official specification.</p></div> : <div className="chat-empty"><span className="chat-empty-mark"><Sparkles /></span><h3>What are you working on?</h3><p>Ask for an explanation, a revision plan or an original practice question. Your qualification and subject context are included.</p></div>}{aiBusy && <div className="typing-indicator"><i /><i /><i /><span>Putting together your study response…</span></div>}</div><div className="chat-composer"><textarea value={aiQuestion} onChange={(event) => setAiQuestion(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); askAssistant(); } }} placeholder="Ask about a topic, method, or revision plan…" rows={3} aria-label="Ask the study assistant" /><div><span>Enter to send · Shift + Enter for a new line</span><button className="send-button" onClick={() => askAssistant()} disabled={aiBusy || !aiQuestion.trim()} aria-label="Send question"><ArrowUpRight size={19} /></button></div></div></div></section>
+          <div className="ai-context-card">{selectContext()}<div className="ai-current-topic"><span>Current topic</span><select value={topic} onChange={(event) => setTopic(event.target.value)}>{topics.map((item) => <option key={item}>{item}</option>)}</select></div></div>
+          <section className="ai-workspace"><div className="ai-prompt-column"><span className="eyebrow">TRY A PROMPT</span><button onClick={() => askAssistant(`Explain ${topic} in ${selectedSubject.title} in simple steps, then ask me three retrieval questions.`)}><span className="prompt-icon"><Brain /></span><span><b>Explain a tricky topic</b><small>One clear explanation, three recall questions.</small></span><ArrowRight size={16} /></button><button onClick={() => { generateCards(); }}><span className="prompt-icon"><Layers3 /></span><span><b>Make a flashcard deck</b><small>Fresh cards for {topic.toLowerCase()}.</small></span><ArrowRight size={16} /></button><button onClick={() => createMock()}><span className="prompt-icon"><FileQuestion /></span><span><b>Build a full mock test</b><small>10 original questions, marks and worked answers.</small></span><ArrowRight size={16} /></button><div className="ai-safety-note"><ShieldCheck size={17} /><p>Your question is sent to Puter to generate a response. Don’t enter personal details. Generated work is a study aid, not verified board content.</p></div></div><div className="ai-chat-column"><div className="chat-header"><span className="ai-avatar"><Sparkles size={17} /></span><div><b>TMP Study assistant</b><small>Powered by Puter AI · optional</small></div><span className="online-light" /></div><div className="chat-body">{aiOutput?.scopeKey === studyContextKey ? <div className="assistant-response"><div className="response-toolbar"><span className="response-label">STUDY RESPONSE · AI GENERATED</span><button className="response-copy" type="button" onClick={copyAssistantResponse}><Copy size={13} /> Copy</button></div><Suspense fallback={<p className="response-text">Formatting your study response…</p>}><AssistantMarkdown text={aiOutput.text} /></Suspense><p className="response-footnote">Check facts and course-specific rules against your current official specification.</p></div> : <div className="chat-empty"><span className="chat-empty-mark"><Sparkles /></span><h3>What are you working on?</h3><p>Ask for an explanation, a revision plan or an original practice question. Your selected course is attached to each request.</p><div className="suggested-prompts"><button onClick={() => askAssistant(`Explain ${topic} in ${selectedSubject.title} step by step, with one worked example and a quick recall check.`)}>Explain this topic</button><button onClick={() => askAssistant(`Give me a 15-minute revision plan for ${topic} in ${selectedSubject.title}, then ask me three recall questions.`)}>Make a revision plan</button></div></div>}{aiBusy && <div className="typing-indicator"><i /><i /><i /><span>Putting together your study response…</span></div>}</div><div className="chat-composer"><textarea value={aiQuestion} onChange={(event) => setAiQuestion(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); askAssistant(); } }} placeholder="Ask about a topic, method, or revision plan…" rows={3} aria-label="Ask the study assistant" /><div><span>Enter to send · Shift + Enter for a new line</span><button className="send-button" onClick={() => askAssistant()} disabled={aiBusy || !aiQuestion.trim()} aria-label="Send question"><ArrowUpRight size={19} /></button></div></div></div></section>
         </>}
 
         {tab === 'account' && <>
           <section className="page-intro"><div className="eyebrow">YOUR STUDY DATA <span className="eyebrow-line" /></div><h1>Make it yours.<br /><em>Keep it safe.</em></h1><p>Study without an account on this device, or connect Supabase to sign in and sync your private progress.</p></section>
           <section className="account-layout"><div className="panel account-panel"><div className="account-card-head"><span className="account-icon"><GraduationCap /></span><div><span className="eyebrow">STUDENT ACCOUNT</span><h2>{user ? 'You’re signed in.' : 'Pick up anywhere.'}</h2></div></div>{user ? <div className="signed-in-view"><div className="signed-user"><span className="account-dot signed-in" /><div><b>{user.email}</b><small>Synced through your Supabase project</small></div></div><div className="sync-info"><CheckCircle2 size={17} /> Your sign-in is handled by Supabase Auth. Row-level security is required for private progress syncing.</div><button className="button button-dark" onClick={handleSignOut}><LogOut size={15} /> Sign out</button></div> : <><div className="auth-tabs"><button className={authMode === 'sign-in' ? 'active' : ''} onClick={() => setAuthMode('sign-in')}>Sign in</button><button className={authMode === 'sign-up' ? 'active' : ''} onClick={() => setAuthMode('sign-up')}>Create account</button></div>{!hasSupabaseConfig() && <div className="configuration-prompt"><CircleHelp /><div><b>Connect your Supabase project first.</b><p>Use your project URL and publishable key. Never paste a secret or service-role key.</p></div></div>}<label className="form-label">Email address<input type="email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="you@example.com" autoComplete="email" /></label><label className="form-label">Password<input type="password" value={password} onChange={(event) => setPassword(event.target.value)} placeholder="At least 6 characters" autoComplete={authMode === 'sign-in' ? 'current-password' : 'new-password'} /></label><button className="button button-dark auth-submit" onClick={handleAuth} disabled={authBusy || !hasSupabaseConfig() || !email || password.length < 6}>{authBusy ? 'Working…' : authMode === 'sign-in' ? <><LogIn size={16} /> Sign in</> : <>Create free account <ArrowRight size={15} /></>}</button><p className="fine-print">Your authentication and cloud progress are stored in your Supabase project. TMP Study never needs your database secret key.</p></>}</div>
-          <div className="account-side"><div className="panel local-progress-card"><span className="eyebrow">THIS DEVICE</span><div className="device-stats"><div><strong>{progress.cardsReviewed}</strong><small>cards reviewed</small></div><div><strong>{progress.quizAttempts}</strong><small>quiz attempts</small></div></div><p>{user ? 'Your cloud account keeps your study progress private to your sign-in.' : 'Without sign-in, study progress stays in local browser storage on this device.'}</p></div><div className="panel supabase-setup"><div className="panel-top"><span className="eyebrow">SUPABASE CONNECTION</span><span className={`connection-pill ${hasSupabaseConfig() ? 'connected' : ''}`}><i />{hasSupabaseConfig() ? 'Configured' : 'Not set up'}</span></div><details className="setup-details" open={!hasSupabaseConfig()}><summary>{hasSupabaseConfig() ? 'Update project settings' : 'Connect your project'}</summary><p>Paste your project URL and <b>publishable</b> key from Supabase → Connect. The key is public by design and must be protected with Row Level Security.</p><label className="form-label">Project URL<input type="url" value={configUrl} onChange={(event) => setConfigUrl(event.target.value)} placeholder="https://your-project.supabase.co" /></label><label className="form-label">Publishable key<div className="key-input"><input type={showKey ? 'text' : 'password'} value={configKey} onChange={(event) => setConfigKey(event.target.value)} placeholder="sb_publishable_…" autoComplete="off" /><button onClick={() => setShowKey((value) => !value)}>{showKey ? 'Hide' : 'Show'}</button></div></label><button className="button button-lilac full-button" onClick={saveDatabaseSettings}>Save on this device <Check size={15} /></button><button className="text-button danger-text" onClick={() => { localStorage.removeItem('tmp-study:supabase-public-config:v1'); setConfigUrl(''); setConfigKey(''); setAuthTick((value) => value + 1); notify('Saved browser connection removed.'); }}>Remove saved configuration</button></details><div className="sql-setup"><div><b>One-time database setup</b><p>Run the user-owned progress-table SQL in Supabase SQL Editor to enable cloud sync.</p></div><button className="icon-button" onClick={copySql} aria-label="Copy SQL"><Copy size={16} /></button></div><button className="text-button" onClick={() => setShowSql((value) => !value)}>{showSql ? 'Hide setup SQL' : 'View setup SQL'} <ChevronDown size={14} /></button>{showSql && <pre className="sql-block">{SETUP_SQL}</pre>}</div></div></section>
+          <div className="account-side"><div className="panel local-progress-card"><div className="account-overall-heading"><span className="eyebrow">OVERALL PROGRESS</span><span>{progress.savedCourses.length} courses saved</span></div><span className="eyebrow">THIS DEVICE</span><div className="device-stats"><div><strong>{progress.cardsReviewed}</strong><small>cards reviewed</small></div><div><strong>{progressPercent}%</strong><small>quiz accuracy</small></div><div><strong>{progress.completedLessons.length}</strong><small>lessons done</small></div><div><strong>{progress.quizAttempts}</strong><small>quiz answers</small></div></div><p>{user ? 'Your cloud account keeps your study progress private to your sign-in.' : 'Without sign-in, study progress stays in local browser storage on this device.'}</p></div><div className="panel account-subject-progress"><div className="panel-top"><span className="eyebrow">SUBJECT PROGRESS</span><b>{progressBySubject.length} tracked</b></div>{progressBySubject.length ? <div className="subject-progress-list">{progressBySubject.map((item) => <div className="subject-progress-row" key={item.key}><span className="saved-course-glyph">{item.glyph}</span><div className="subject-progress-main"><strong>{item.title}</strong><small>{item.qualification} · {item.cards} card reviews · {item.lessons} lessons</small></div><div className="subject-progress-metric"><b>{item.attempts ? `${Math.round(item.correct / item.attempts * 100)}%` : '—'}</b><small>{item.attempts ? `${item.correct}/${item.attempts} correct` : 'No quiz yet'}</small></div></div>)}</div> : <p className="saved-course-empty">Open a course to track progress by subject.</p>}</div><div className="panel supabase-setup"><div className="panel-top"><span className="eyebrow">SUPABASE CONNECTION</span><span className={`connection-pill ${hasSupabaseConfig() ? 'connected' : ''}`}><i />{hasSupabaseConfig() ? 'Configured' : 'Not set up'}</span></div><details className="setup-details" open={!hasSupabaseConfig()}><summary>{hasSupabaseConfig() ? 'Update project settings' : 'Connect your project'}</summary><p>Paste your project URL and <b>publishable</b> key from Supabase → Connect. The key is public by design and must be protected with Row Level Security.</p><label className="form-label">Project URL<input type="url" value={configUrl} onChange={(event) => setConfigUrl(event.target.value)} placeholder="https://your-project.supabase.co" /></label><label className="form-label">Publishable key<div className="key-input"><input type={showKey ? 'text' : 'password'} value={configKey} onChange={(event) => setConfigKey(event.target.value)} placeholder="sb_publishable_…" autoComplete="off" /><button onClick={() => setShowKey((value) => !value)}>{showKey ? 'Hide' : 'Show'}</button></div></label><button className="button button-lilac full-button" onClick={saveDatabaseSettings}>Save on this device <Check size={15} /></button><button className="text-button danger-text" onClick={() => { localStorage.removeItem('tmp-study:supabase-public-config:v1'); setConfigUrl(''); setConfigKey(''); setAuthTick((value) => value + 1); notify('Saved browser connection removed.'); }}>Remove saved configuration</button></details><div className="sql-setup"><div><b>One-time database setup</b><p>Run the user-owned progress-table SQL in Supabase SQL Editor to enable cloud sync.</p></div><button className="icon-button" onClick={copySql} aria-label="Copy SQL"><Copy size={16} /></button></div><button className="text-button" onClick={() => setShowSql((value) => !value)}>{showSql ? 'Hide setup SQL' : 'View setup SQL'} <ChevronDown size={14} /></button>{showSql && <pre className="sql-block">{SETUP_SQL}</pre>}</div></div></section>
         </>}
       </div>
       <footer className="site-footer"><div><TMPMark small /><span>Small steps, real progress.</span></div><span>Free to study · <a href="mailto:support@tmp-inc.uk">support@tmp-inc.uk</a></span><span>Original revision support, not an exam-board publication.</span></footer>

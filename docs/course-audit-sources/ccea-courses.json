@@ -1,0 +1,1007 @@
+[
+  {
+    "subject_id": "mathematics",
+    "qualification": "GCSE",
+    "official_course_name": "GCSE Mathematics (2017)",
+    "course_code": "2210",
+    "course_page_url": "https://ccea.org.uk/key-stage-4/gcse/subjects/gcse-mathematics-2017",
+    "specification_url": "https://ccea.org.uk/downloads/docs/Specifications/GCSE/GCSE%20Mathematics%20%282017%29/GCSE%20Mathematics%20%282017%29-specification-Standard_0.pdf",
+    "topics": [
+      "Number & ratio",
+      "Algebra",
+      "Graphs & functions",
+      "Geometry & measures",
+      "Probability & statistics"
+    ],
+    "evidence_urls": [
+      "https://ccea.org.uk/key-stage-4/gcse/subjects/gcse-mathematics-2017",
+      "https://ccea.org.uk/downloads/docs/Specifications/GCSE/GCSE%20Mathematics%20%282017%29/GCSE%20Mathematics%20%282017%29-specification-Standard_0.pdf"
+    ]
+  },
+  {
+    "subject_id": "mathematics",
+    "qualification": "A-level",
+    "official_course_name": "GCE Mathematics (2018)",
+    "course_code": "2210",
+    "course_page_url": "https://ccea.org.uk/post-16/gce/subjects/gce-mathematics-2018",
+    "specification_url": "https://ccea.org.uk/downloads/docs/Specifications/GCE/GCE%20Mathematics%20%282018%29/GCE%20Mathematics%20%282018%29-specification-Standard_0.pdf",
+    "topics": [
+      "Number & ratio",
+      "Algebra",
+      "Graphs & functions",
+      "Geometry & measures",
+      "Probability & statistics"
+    ],
+    "evidence_urls": [
+      "https://ccea.org.uk/post-16/gce/subjects/gce-mathematics-2018",
+      "https://ccea.org.uk/downloads/docs/Specifications/GCE/GCE%20Mathematics%20%282018%29/GCE%20Mathematics%20%282018%29-specification-Standard_0.pdf"
+    ]
+  },
+  {
+    "subject_id": "further-maths",
+    "qualification": "GCSE",
+    "official_course_name": "GCSE Further Mathematics (2017)",
+    "course_code": "2330",
+    "course_page_url": "https://ccea.org.uk/key-stage-4/gcse/subjects/gcse-further-mathematics-2017",
+    "specification_url": "https://ccea.org.uk/downloads/docs/Specifications/GCSE/GCSE%20Further%20Mathematics%20%282017%29/GCSE%20Further%20Mathematics%20%282017%29-specification-Standard_0.pdf",
+    "topics": [
+      "Proof & algebra",
+      "Calculus",
+      "Vectors & matrices",
+      "Mechanics",
+      "Further statistics"
+    ],
+    "evidence_urls": [
+      "https://ccea.org.uk/key-stage-4/gcse/subjects/gcse-further-mathematics-2017",
+      "https://ccea.org.uk/downloads/docs/Specifications/GCSE/GCSE%20Further%20Mathematics%20%282017%29/GCSE%20Further%20Mathematics%20%282017%29-specification-Standard_0.pdf"
+    ]
+  },
+  {
+    "subject_id": "further-maths",
+    "qualification": "A-level",
+    "official_course_name": "GCE Further Mathematics (2018)",
+    "course_code": "2330",
+    "course_page_url": "https://ccea.org.uk/post-16/gce/subjects/gce-further-mathematics-2018",
+    "specification_url": "https://ccea.org.uk/downloads/docs/Specifications/GCE/GCE%20Further%20Mathematics%20%282018%29/GCE%20Further%20Mathematics%20%282018%29-specification-Standard_2.pdf",
+    "topics": [
+      "Proof & algebra",
+      "Calculus",
+      "Vectors & matrices",
+      "Mechanics",
+      "Further statistics"
+    ],
+    "evidence_urls": [
+      "https://ccea.org.uk/post-16/gce/subjects/gce-further-mathematics-2018",
+      "https://ccea.org.uk/downloads/docs/Specifications/GCE/GCE%20Further%20Mathematics%20%282018%29/GCE%20Further%20Mathematics%20%282018%29-specification-Standard_2.pdf"
+    ]
+  },
+  {
+    "subject_id": "english-language",
+    "qualification": "GCSE",
+    "official_course_name": "GCSE English Language (2017)",
+    "course_code": "5030",
+    "course_page_url": "https://ccea.org.uk/key-stage-4/gcse/subjects/gcse-english-language-2017",
+    "specification_url": "https://ccea.org.uk/downloads/docs/Specifications/GCSE/GCSE%20English%20Language%20%282017%29/GCSE%20English%20Language%20%282017%29-specification-Standard_3.pdf",
+    "topics": [
+      "Reading fiction",
+      "Reading non-fiction",
+      "Language methods",
+      "Transactional writing",
+      "Creative writing"
+    ],
+    "evidence_urls": [
+      "https://ccea.org.uk/key-stage-4/gcse/subjects/gcse-english-language-2017",
+      "https://ccea.org.uk/downloads/docs/Specifications/GCSE/GCSE%20English%20Language%20%282017%29/GCSE%20English%20Language%20%282017%29-specification-Standard_3.pdf"
+    ]
+  },
+  {
+    "subject_id": "english-literature",
+    "qualification": "GCSE",
+    "official_course_name": "GCSE English Literature (2017)",
+    "course_code": "5110",
+    "course_page_url": "https://ccea.org.uk/key-stage-4/gcse/subjects/gcse-english-literature-2017",
+    "specification_url": "https://ccea.org.uk/downloads/docs/Specifications/GCSE/GCSE%20English%20Literature%20%282017%29/GCSE%20English%20Literature%20%282017%29-specification-Standard_0.pdf",
+    "topics": [
+      "Poetry",
+      "Shakespeare",
+      "Modern prose",
+      "19th-century texts",
+      "Context & comparison"
+    ],
+    "evidence_urls": [
+      "https://ccea.org.uk/key-stage-4/gcse/subjects/gcse-english-literature-2017",
+      "https://ccea.org.uk/downloads/docs/Specifications/GCSE/GCSE%20English%20Literature%20%282017%29/GCSE%20English%20Literature%20%282017%29-specification-Standard_0.pdf"
+    ]
+  },
+  {
+    "subject_id": "english-literature",
+    "qualification": "A-level",
+    "official_course_name": "GCE English Literature (2016)",
+    "course_code": "5110",
+    "course_page_url": "https://ccea.org.uk/post-16/gce/subjects/gce-english-literature-2016",
+    "specification_url": "https://ccea.org.uk/downloads/docs/Specifications/GCE/GCE%20English%20Literature%20%282016%29/GCE%20English%20Literature%20%282016%29-specification-Standard_1.pdf",
+    "topics": [
+      "Poetry",
+      "Shakespeare",
+      "Modern prose",
+      "19th-century texts",
+      "Context & comparison"
+    ],
+    "evidence_urls": [
+      "https://ccea.org.uk/post-16/gce/subjects/gce-english-literature-2016",
+      "https://ccea.org.uk/downloads/docs/Specifications/GCE/GCE%20English%20Literature%20%282016%29/GCE%20English%20Literature%20%282016%29-specification-Standard_1.pdf"
+    ]
+  },
+  {
+    "subject_id": "combined-science",
+    "qualification": "GCSE",
+    "official_course_name": "GCSE Science Double Award (2017)",
+    "course_code": "1370",
+    "course_page_url": "https://ccea.org.uk/key-stage-4/gcse/subjects/gcse-science-double-award-2017",
+    "specification_url": "https://ccea.org.uk/downloads/docs/Specifications/GCSE/GCSE%20Science%20Double%20Award%20%282017%29/GCSE%20Science%20Double%20Award%20%282017%29-specification-Standard_0.pdf",
+    "topics": [
+      "Cell biology",
+      "Atomic structure",
+      "Energy",
+      "Forces",
+      "Ecology"
+    ],
+    "evidence_urls": [
+      "https://ccea.org.uk/key-stage-4/gcse/subjects/gcse-science-double-award-2017",
+      "https://ccea.org.uk/downloads/docs/Specifications/GCSE/GCSE%20Science%20Double%20Award%20%282017%29/GCSE%20Science%20Double%20Award%20%282017%29-specification-Standard_0.pdf"
+    ]
+  },
+  {
+    "subject_id": "biology",
+    "qualification": "GCSE",
+    "official_course_name": "GCSE Biology (2017)",
+    "course_code": "1010",
+    "course_page_url": "https://ccea.org.uk/key-stage-4/gcse/subjects/gcse-biology-2017",
+    "specification_url": "https://ccea.org.uk/downloads/docs/Specifications/GCSE/GCSE%20Biology%20%282017%29/GCSE%20Biology%20%282017%29-specification-Standard_0.pdf",
+    "topics": [
+      "Cell biology",
+      "Organisation",
+      "Infection & response",
+      "Bioenergetics",
+      "Ecology"
+    ],
+    "evidence_urls": [
+      "https://ccea.org.uk/key-stage-4/gcse/subjects/gcse-biology-2017",
+      "https://ccea.org.uk/downloads/docs/Specifications/GCSE/GCSE%20Biology%20%282017%29/GCSE%20Biology%20%282017%29-specification-Standard_0.pdf"
+    ]
+  },
+  {
+    "subject_id": "biology",
+    "qualification": "A-level",
+    "official_course_name": "GCE Biology (2016)",
+    "course_code": "1010",
+    "course_page_url": "https://ccea.org.uk/post-16/gce/subjects/gce-biology-2016",
+    "specification_url": "https://ccea.org.uk/downloads/docs/Specifications/GCE/GCE%20Biology%20%282016%29/GCE%20Biology%20%282016%29-specification-Standard_0.pdf",
+    "topics": [
+      "Cell biology",
+      "Organisation",
+      "Infection & response",
+      "Bioenergetics",
+      "Ecology"
+    ],
+    "evidence_urls": [
+      "https://ccea.org.uk/post-16/gce/subjects/gce-biology-2016",
+      "https://ccea.org.uk/downloads/docs/Specifications/GCE/GCE%20Biology%20%282016%29/GCE%20Biology%20%282016%29-specification-Standard_0.pdf"
+    ]
+  },
+  {
+    "subject_id": "chemistry",
+    "qualification": "GCSE",
+    "official_course_name": "GCSE Chemistry (2017)",
+    "course_code": "1110",
+    "course_page_url": "https://ccea.org.uk/key-stage-4/gcse/subjects/gcse-chemistry-2017",
+    "specification_url": "https://ccea.org.uk/downloads/docs/Specifications/GCSE/GCSE%20Chemistry%20%282017%29/GCSE%20Chemistry%20%282017%29-specification-Standard_0.pdf",
+    "topics": [
+      "Atomic structure",
+      "Bonding",
+      "Quantitative chemistry",
+      "Rates & equilibrium",
+      "Organic chemistry"
+    ],
+    "evidence_urls": [
+      "https://ccea.org.uk/key-stage-4/gcse/subjects/gcse-chemistry-2017",
+      "https://ccea.org.uk/downloads/docs/Specifications/GCSE/GCSE%20Chemistry%20%282017%29/GCSE%20Chemistry%20%282017%29-specification-Standard_0.pdf"
+    ]
+  },
+  {
+    "subject_id": "chemistry",
+    "qualification": "A-level",
+    "official_course_name": "GCE Chemistry (2016)",
+    "course_code": "1110",
+    "course_page_url": "https://ccea.org.uk/post-16/gce/subjects/gce-chemistry-2016",
+    "specification_url": "https://ccea.org.uk/downloads/docs/Specifications/GCE/GCE%20Chemistry%20%282016%29/GCE%20Chemistry%20%282016%29-specification-Standard_2.pdf",
+    "topics": [
+      "Atomic structure",
+      "Bonding",
+      "Quantitative chemistry",
+      "Rates & equilibrium",
+      "Organic chemistry"
+    ],
+    "evidence_urls": [
+      "https://ccea.org.uk/post-16/gce/subjects/gce-chemistry-2016",
+      "https://ccea.org.uk/downloads/docs/Specifications/GCE/GCE%20Chemistry%20%282016%29/GCE%20Chemistry%20%282016%29-specification-Standard_2.pdf"
+    ]
+  },
+  {
+    "subject_id": "physics",
+    "qualification": "GCSE",
+    "official_course_name": "GCSE Physics (2017)",
+    "course_code": "1210",
+    "course_page_url": "https://ccea.org.uk/key-stage-4/gcse/subjects/gcse-physics-2017",
+    "specification_url": "https://ccea.org.uk/downloads/docs/Specifications/GCSE/GCSE%20Physics%20%282017%29/GCSE%20Physics%20%282017%29-specification-Standard_0.pdf",
+    "topics": [
+      "Energy",
+      "Electricity",
+      "Particle model",
+      "Forces & motion",
+      "Waves"
+    ],
+    "evidence_urls": [
+      "https://ccea.org.uk/key-stage-4/gcse/subjects/gcse-physics-2017",
+      "https://ccea.org.uk/downloads/docs/Specifications/GCSE/GCSE%20Physics%20%282017%29/GCSE%20Physics%20%282017%29-specification-Standard_0.pdf"
+    ]
+  },
+  {
+    "subject_id": "computer-science",
+    "qualification": "GCSE",
+    "official_course_name": "GCSE Digital Technology (2017)",
+    "course_code": "2650",
+    "course_page_url": "https://ccea.org.uk/key-stage-4/gcse/subjects/gcse-digital-technology-2017",
+    "specification_url": "https://ccea.org.uk/downloads/docs/Specifications/GCSE/GCSE%20Digital%20Technology%20%282017%29/GCSE%20Digital%20Technology%20%282017%29-specification-Standard_0.pdf",
+    "topics": [
+      "Algorithms",
+      "Programming",
+      "Data representation",
+      "Computer systems"
+    ],
+    "evidence_urls": [
+      "https://ccea.org.uk/key-stage-4/gcse/subjects/gcse-digital-technology-2017",
+      "https://ccea.org.uk/downloads/docs/Specifications/GCSE/GCSE%20Digital%20Technology%20%282017%29/GCSE%20Digital%20Technology%20%282017%29-specification-Standard_0.pdf"
+    ]
+  },
+  {
+    "subject_id": "computer-science",
+    "qualification": "GCSE",
+    "official_course_name": "GCSE Digital Technology (2017)",
+    "course_code": "2610",
+    "course_page_url": "https://ccea.org.uk/key-stage-4/gcse/subjects/gcse-digital-technology-2017",
+    "specification_url": "https://ccea.org.uk/downloads/docs/Specifications/GCSE/GCSE%20Digital%20Technology%20%282017%29/GCSE%20Digital%20Technology%20%282017%29-specification-Standard_0.pdf",
+    "topics": [
+      "Data representation",
+      "Computer systems"
+    ],
+    "evidence_urls": [
+      "https://ccea.org.uk/key-stage-4/gcse/subjects/gcse-digital-technology-2017",
+      "https://ccea.org.uk/downloads/docs/Specifications/GCSE/GCSE%20Digital%20Technology%20%282017%29/GCSE%20Digital%20Technology%20%282017%29-specification-Standard_0.pdf"
+    ]
+  },
+  {
+    "subject_id": "computer-science",
+    "qualification": "A-level",
+    "official_course_name": "GCE Digital Technology (2016)",
+    "course_code": "2650",
+    "course_page_url": "https://ccea.org.uk/post-16/gce/subjects/gce-digital-technology-2016",
+    "specification_url": "https://ccea.org.uk/downloads/docs/Specifications/GCE/GCE%20Digital%20Technology%20%282016%29/GCE%20Digital%20Technology%20%282016%29-specification-Standard_0.pdf",
+    "topics": [
+      "Algorithms",
+      "Programming",
+      "Data representation",
+      "Computer systems"
+    ],
+    "evidence_urls": [
+      "https://ccea.org.uk/post-16/gce/subjects/gce-digital-technology-2016",
+      "https://ccea.org.uk/downloads/docs/Specifications/GCE/GCE%20Digital%20Technology%20%282016%29/GCE%20Digital%20Technology%20%282016%29-specification-Standard_0.pdf"
+    ]
+  },
+  {
+    "subject_id": "computer-science",
+    "qualification": "A-level",
+    "official_course_name": "GCE Digital Technology (2016)",
+    "course_code": "2610",
+    "course_page_url": "https://ccea.org.uk/post-16/gce/subjects/gce-digital-technology-2016",
+    "specification_url": "https://ccea.org.uk/downloads/docs/Specifications/GCE/GCE%20Digital%20Technology%20%282016%29/GCE%20Digital%20Technology%20%282016%29-specification-Standard_0.pdf",
+    "topics": [
+      "Data representation",
+      "Computer systems"
+    ],
+    "evidence_urls": [
+      "https://ccea.org.uk/post-16/gce/subjects/gce-digital-technology-2016",
+      "https://ccea.org.uk/downloads/docs/Specifications/GCE/GCE%20Digital%20Technology%20%282016%29/GCE%20Digital%20Technology%20%282016%29-specification-Standard_0.pdf"
+    ]
+  },
+  {
+    "subject_id": "computer-science",
+    "qualification": "A-level",
+    "official_course_name": "GCE Software Systems Development (2016)",
+    "course_code": "CL4",
+    "course_page_url": "https://ccea.org.uk/post-16/gce/subjects/gce-software-systems-development-2016",
+    "specification_url": "https://ccea.org.uk/downloads/docs/Specifications/GCE/GCE%20Software%20Systems%20Development%20%282016%29/GCE%20Software%20Systems%20Development%20%282016%29-specification-Standard_4.pdf",
+    "topics": [
+      "Algorithms",
+      "Programming",
+      "Data representation",
+      "Computer systems"
+    ],
+    "evidence_urls": [
+      "https://ccea.org.uk/post-16/gce/subjects/gce-software-systems-development-2016",
+      "https://ccea.org.uk/downloads/docs/Specifications/GCE/GCE%20Software%20Systems%20Development%20%282016%29/GCE%20Software%20Systems%20Development%20%282016%29-specification-Standard_4.pdf"
+    ]
+  },
+  {
+    "subject_id": "history",
+    "qualification": "GCSE",
+    "official_course_name": "GCSE History (2017)",
+    "course_code": "4010",
+    "course_page_url": "https://ccea.org.uk/key-stage-4/gcse/subjects/gcse-history-2017",
+    "specification_url": "https://ccea.org.uk/downloads/docs/Specifications/GCSE/GCSE%20History%20%282017%29/GCSE%20History%20%282017%29-specification-Standard_0.pdf",
+    "topics": [
+      "Source analysis",
+      "Interpretations",
+      "Causation & change",
+      "Conflict",
+      "Depth study"
+    ],
+    "evidence_urls": [
+      "https://ccea.org.uk/key-stage-4/gcse/subjects/gcse-history-2017",
+      "https://ccea.org.uk/downloads/docs/Specifications/GCSE/GCSE%20History%20%282017%29/GCSE%20History%20%282017%29-specification-Standard_0.pdf"
+    ]
+  },
+  {
+    "subject_id": "history",
+    "qualification": "A-level",
+    "official_course_name": "GCE History (2019)",
+    "course_code": "4010",
+    "course_page_url": "https://ccea.org.uk/post-16/gce/subjects/gce-history-2019",
+    "specification_url": "https://ccea.org.uk/downloads/docs/Specifications/GCE/GCE%20History%20%282019%29/GCE%20History%20%282019%29-specification-Standard_2.pdf",
+    "topics": [
+      "Source analysis",
+      "Interpretations",
+      "Causation & change",
+      "Conflict",
+      "Depth study"
+    ],
+    "evidence_urls": [
+      "https://ccea.org.uk/post-16/gce/subjects/gce-history-2019",
+      "https://ccea.org.uk/downloads/docs/Specifications/GCE/GCE%20History%20%282019%29/GCE%20History%20%282019%29-specification-Standard_2.pdf"
+    ]
+  },
+  {
+    "subject_id": "geography",
+    "qualification": "A-level",
+    "official_course_name": "GCE Geography (2018)",
+    "course_code": "3910",
+    "course_page_url": "https://ccea.org.uk/post-16/gce/subjects/gce-geography-2018",
+    "specification_url": "https://ccea.org.uk/downloads/docs/Specifications/GCE/GCE%20Geography%20%282018%29/GCE%20Geography%20%282018%29-specification-Standard_2.pdf",
+    "topics": [
+      "Physical landscapes",
+      "Urban issues",
+      "Resource management",
+      "Fieldwork",
+      "Global development"
+    ],
+    "evidence_urls": [
+      "https://ccea.org.uk/post-16/gce/subjects/gce-geography-2018",
+      "https://ccea.org.uk/downloads/docs/Specifications/GCE/GCE%20Geography%20%282018%29/GCE%20Geography%20%282018%29-specification-Standard_2.pdf"
+    ]
+  },
+  {
+    "subject_id": "religious-studies",
+    "qualification": "GCSE",
+    "official_course_name": "GCSE Religious Studies (Full Course) (2017)",
+    "course_code": "4610; QAN 603/1248/8",
+    "course_page_url": "https://ccea.org.uk/key-stage-4/gcse/subjects/gcse-religious-studies-2017",
+    "specification_url": "https://ccea.org.uk/downloads/docs/Specifications/GCSE/GCSE%20Religious%20Studies%20%282017%29/GCSE%20Religious%20Studies%20%282017%29-specification-Standard_0.pdf",
+    "topics": [
+      "Beliefs & teachings",
+      "Practices",
+      "Ethics",
+      "Philosophy",
+      "Evaluation"
+    ],
+    "evidence_urls": [
+      "https://ccea.org.uk/key-stage-4/gcse/subjects/gcse-religious-studies-2017",
+      "https://ccea.org.uk/downloads/docs/Specifications/GCSE/GCSE%20Religious%20Studies%20%282017%29/GCSE%20Religious%20Studies%20%282017%29-specification-Standard_0.pdf"
+    ]
+  },
+  {
+    "subject_id": "religious-studies",
+    "qualification": "GCSE",
+    "official_course_name": "GCSE Religious Studies (Short Course) (2017)",
+    "course_code": "4610; QAN 603/1249/X",
+    "course_page_url": "https://ccea.org.uk/key-stage-4/gcse/subjects/gcse-religious-studies-2017",
+    "specification_url": "https://ccea.org.uk/downloads/docs/Specifications/GCSE/GCSE%20Religious%20Studies%20%282017%29/GCSE%20Religious%20Studies%20%282017%29-specification-Standard_0.pdf",
+    "topics": [
+      "Beliefs & teachings",
+      "Practices",
+      "Ethics",
+      "Philosophy",
+      "Evaluation"
+    ],
+    "evidence_urls": [
+      "https://ccea.org.uk/key-stage-4/gcse/subjects/gcse-religious-studies-2017",
+      "https://ccea.org.uk/downloads/docs/Specifications/GCSE/GCSE%20Religious%20Studies%20%282017%29/GCSE%20Religious%20Studies%20%282017%29-specification-Standard_0.pdf"
+    ]
+  },
+  {
+    "subject_id": "religious-studies",
+    "qualification": "A-level",
+    "official_course_name": "GCE Religious Studies (2016)",
+    "course_code": "4610",
+    "course_page_url": "https://ccea.org.uk/post-16/gce/subjects/gce-religious-studies-2016",
+    "specification_url": "https://ccea.org.uk/downloads/docs/Specifications/GCE/GCE%20Religious%20Studies%20%282016%29/GCE%20Religious%20Studies%20%282016%29-specification-Standard_0.pdf",
+    "topics": [
+      "Beliefs & teachings",
+      "Practices",
+      "Ethics",
+      "Philosophy",
+      "Evaluation"
+    ],
+    "evidence_urls": [
+      "https://ccea.org.uk/post-16/gce/subjects/gce-religious-studies-2016",
+      "https://ccea.org.uk/downloads/docs/Specifications/GCE/GCE%20Religious%20Studies%20%282016%29/GCE%20Religious%20Studies%20%282016%29-specification-Standard_0.pdf"
+    ]
+  },
+  {
+    "subject_id": "economics",
+    "qualification": "GCSE",
+    "official_course_name": "GCSE Economics (2017)",
+    "course_code": "4410",
+    "course_page_url": "https://ccea.org.uk/key-stage-4/gcse/subjects/gcse-economics-2017",
+    "specification_url": "https://ccea.org.uk/downloads/docs/Specifications/GCSE/GCSE%20Economics%20%282017%29/GCSE%20Economics%20%282017%29-specification-Standard_0.pdf",
+    "topics": [
+      "Supply & demand",
+      "Market failure",
+      "Macroeconomic objectives",
+      "Global trade",
+      "Evaluation"
+    ],
+    "evidence_urls": [
+      "https://ccea.org.uk/key-stage-4/gcse/subjects/gcse-economics-2017",
+      "https://ccea.org.uk/downloads/docs/Specifications/GCSE/GCSE%20Economics%20%282017%29/GCSE%20Economics%20%282017%29-specification-Standard_0.pdf",
+      "https://ccea.org.uk/news/2026/august/ccea-announces-changes-gcse-and-level-subject-offer"
+    ]
+  },
+  {
+    "subject_id": "economics",
+    "qualification": "A-level",
+    "official_course_name": "GCE Economics (2016)",
+    "course_code": "4410",
+    "course_page_url": "https://ccea.org.uk/post-16/gce/subjects/gce-economics-2016",
+    "specification_url": "https://ccea.org.uk/downloads/docs/Specifications/GCE/GCE%20Economics%20%282016%29/GCE%20Economics%20%282016%29-specification-Standard_0.pdf",
+    "topics": [
+      "Supply & demand",
+      "Market failure",
+      "Macroeconomic objectives",
+      "Global trade",
+      "Evaluation"
+    ],
+    "evidence_urls": [
+      "https://ccea.org.uk/post-16/gce/subjects/gce-economics-2016",
+      "https://ccea.org.uk/downloads/docs/Specifications/GCE/GCE%20Economics%20%282016%29/GCE%20Economics%20%282016%29-specification-Standard_0.pdf"
+    ]
+  },
+  {
+    "subject_id": "business",
+    "qualification": "GCSE",
+    "official_course_name": "GCSE Business Studies (2017)",
+    "course_code": "3210",
+    "course_page_url": "https://ccea.org.uk/key-stage-4/gcse/subjects/gcse-business-studies-2017",
+    "specification_url": "https://ccea.org.uk/downloads/docs/Specifications/GCSE/GCSE%20Business%20Studies%20%282017%29/GCSE%20Business%20Studies%20%282017%29-specification-Standard_0.pdf",
+    "topics": [
+      "Enterprise",
+      "Marketing",
+      "Operations",
+      "Finance",
+      "People & growth"
+    ],
+    "evidence_urls": [
+      "https://ccea.org.uk/key-stage-4/gcse/subjects/gcse-business-studies-2017",
+      "https://ccea.org.uk/downloads/docs/Specifications/GCSE/GCSE%20Business%20Studies%20%282017%29/GCSE%20Business%20Studies%20%282017%29-specification-Standard_0.pdf"
+    ]
+  },
+  {
+    "subject_id": "business",
+    "qualification": "GCSE",
+    "official_course_name": "GCSE Business and Communication Systems (2017)",
+    "course_code": "8240",
+    "course_page_url": "https://ccea.org.uk/key-stage-4/gcse/subjects/gcse-business-and-communication-systems-2017",
+    "specification_url": "https://ccea.org.uk/downloads/docs/Specifications/GCSE/GCSE%20Business%20and%20Communication%20Systems%20%282017%29/GCSE%20Business%20and%20Communication%20Systems%20%282017%29-specification-Standard_0.pdf",
+    "topics": [
+      "Operations",
+      "Finance",
+      "People & growth"
+    ],
+    "evidence_urls": [
+      "https://ccea.org.uk/key-stage-4/gcse/subjects/gcse-business-and-communication-systems-2017",
+      "https://ccea.org.uk/downloads/docs/Specifications/GCSE/GCSE%20Business%20and%20Communication%20Systems%20%282017%29/GCSE%20Business%20and%20Communication%20Systems%20%282017%29-specification-Standard_0.pdf"
+    ]
+  },
+  {
+    "subject_id": "business",
+    "qualification": "A-level",
+    "official_course_name": "GCE Business Studies (2016)",
+    "course_code": "3210",
+    "course_page_url": "https://ccea.org.uk/post-16/gce/subjects/gce-business-studies-2016",
+    "specification_url": "https://ccea.org.uk/downloads/docs/Specifications/GCE/GCE%20Business%20Studies%20%282016%29/GCE%20Business%20Studies%20%282016%29-specification-Standard_0.pdf",
+    "topics": [
+      "Enterprise",
+      "Marketing",
+      "Operations",
+      "Finance",
+      "People & growth"
+    ],
+    "evidence_urls": [
+      "https://ccea.org.uk/post-16/gce/subjects/gce-business-studies-2016",
+      "https://ccea.org.uk/downloads/docs/Specifications/GCE/GCE%20Business%20Studies%20%282016%29/GCE%20Business%20Studies%20%282016%29-specification-Standard_0.pdf"
+    ]
+  },
+  {
+    "subject_id": "politics",
+    "qualification": "A-level",
+    "official_course_name": "GCE Government and Politics (2016)",
+    "course_code": "4830",
+    "course_page_url": "https://ccea.org.uk/post-16/gce/subjects/gce-government-and-politics-2016",
+    "specification_url": "https://ccea.org.uk/downloads/docs/Specifications/GCE/GCE%20Government%20and%20Politics%20%282016%29/GCE%20Government%20and%20Politics%20%282016%29-specification-Standard_0.pdf",
+    "topics": [
+      "Democracy",
+      "Constitutions",
+      "Political parties",
+      "Elections",
+      "Political ideologies"
+    ],
+    "evidence_urls": [
+      "https://ccea.org.uk/post-16/gce/subjects/gce-government-and-politics-2016",
+      "https://ccea.org.uk/downloads/docs/Specifications/GCE/GCE%20Government%20and%20Politics%20%282016%29/GCE%20Government%20and%20Politics%20%282016%29-specification-Standard_0.pdf"
+    ]
+  },
+  {
+    "subject_id": "french",
+    "qualification": "GCSE",
+    "official_course_name": "GCSE French (2017)",
+    "course_code": "5650",
+    "course_page_url": "https://ccea.org.uk/key-stage-4/gcse/subjects/gcse-french-2017",
+    "specification_url": "https://ccea.org.uk/downloads/docs/Specifications/GCSE/GCSE%20French%20%282017%29/GCSE%20French%20%282017%29-specification-Standard_0.pdf",
+    "topics": [
+      "Identity & culture",
+      "Local area",
+      "School & work",
+      "Grammar",
+      "Speaking & writing"
+    ],
+    "evidence_urls": [
+      "https://ccea.org.uk/key-stage-4/gcse/subjects/gcse-french-2017",
+      "https://ccea.org.uk/downloads/docs/Specifications/GCSE/GCSE%20French%20%282017%29/GCSE%20French%20%282017%29-specification-Standard_0.pdf"
+    ]
+  },
+  {
+    "subject_id": "french",
+    "qualification": "A-level",
+    "official_course_name": "GCE French (2016)",
+    "course_code": "5650",
+    "course_page_url": "https://ccea.org.uk/post-16/gce/subjects/gce-french-2016",
+    "specification_url": "https://ccea.org.uk/downloads/docs/Specifications/GCE/GCE%20French%20%282016%29/GCE%20French%20%282016%29-specification-Standard_0.pdf",
+    "topics": [
+      "Identity & culture",
+      "Local area",
+      "School & work",
+      "Grammar",
+      "Speaking & writing"
+    ],
+    "evidence_urls": [
+      "https://ccea.org.uk/post-16/gce/subjects/gce-french-2016",
+      "https://ccea.org.uk/downloads/docs/Specifications/GCE/GCE%20French%20%282016%29/GCE%20French%20%282016%29-specification-Standard_0.pdf"
+    ]
+  },
+  {
+    "subject_id": "spanish",
+    "qualification": "GCSE",
+    "official_course_name": "GCSE Spanish (2017)",
+    "course_code": "5750",
+    "course_page_url": "https://ccea.org.uk/key-stage-4/gcse/subjects/gcse-spanish-2017",
+    "specification_url": "https://ccea.org.uk/downloads/docs/Specifications/GCSE/GCSE%20Spanish%20%282017%29/GCSE%20Spanish%20%282017%29-specification-Standard_0.pdf",
+    "topics": [
+      "Identity & culture",
+      "Local area",
+      "School & work",
+      "Grammar",
+      "Speaking & writing"
+    ],
+    "evidence_urls": [
+      "https://ccea.org.uk/key-stage-4/gcse/subjects/gcse-spanish-2017",
+      "https://ccea.org.uk/downloads/docs/Specifications/GCSE/GCSE%20Spanish%20%282017%29/GCSE%20Spanish%20%282017%29-specification-Standard_0.pdf"
+    ]
+  },
+  {
+    "subject_id": "german",
+    "qualification": "GCSE",
+    "official_course_name": "GCSE German (2017)",
+    "course_code": "5670",
+    "course_page_url": "https://ccea.org.uk/key-stage-4/gcse/subjects/gcse-german-2017",
+    "specification_url": "https://ccea.org.uk/downloads/docs/Specifications/GCSE/GCSE%20German%20%282017%29/GCSE%20German%20%282017%29-specification-Standard_0.pdf",
+    "topics": [
+      "Identity & culture",
+      "Local area",
+      "School & work",
+      "Grammar",
+      "Speaking & writing"
+    ],
+    "evidence_urls": [
+      "https://ccea.org.uk/key-stage-4/gcse/subjects/gcse-german-2017",
+      "https://ccea.org.uk/downloads/docs/Specifications/GCSE/GCSE%20German%20%282017%29/GCSE%20German%20%282017%29-specification-Standard_0.pdf",
+      "https://ccea.org.uk/news/2026/august/ccea-announces-changes-gcse-and-level-subject-offer"
+    ]
+  },
+  {
+    "subject_id": "art-design",
+    "qualification": "GCSE",
+    "official_course_name": "GCSE Art and Design (2017)",
+    "course_code": "3510",
+    "course_page_url": "https://ccea.org.uk/key-stage-4/gcse/subjects/gcse-art-and-design-2017",
+    "specification_url": "https://ccea.org.uk/downloads/docs/Specifications/GCSE/GCSE%20Art%20and%20Design%20%282017%29/GCSE%20Art%20and%20Design%20%282017%29-specification-Standard_1.pdf",
+    "topics": [
+      "Research & intention",
+      "Experimentation",
+      "Materials",
+      "Developing ideas",
+      "Portfolio & evaluation"
+    ],
+    "evidence_urls": [
+      "https://ccea.org.uk/key-stage-4/gcse/subjects/gcse-art-and-design-2017",
+      "https://ccea.org.uk/downloads/docs/Specifications/GCSE/GCSE%20Art%20and%20Design%20%282017%29/GCSE%20Art%20and%20Design%20%282017%29-specification-Standard_1.pdf"
+    ]
+  },
+  {
+    "subject_id": "art-design",
+    "qualification": "A-level",
+    "official_course_name": "GCE Art and Design (2016)",
+    "course_code": "3510",
+    "course_page_url": "https://ccea.org.uk/post-16/gce/subjects/gce-art-and-design-2016",
+    "specification_url": "https://ccea.org.uk/downloads/docs/Specifications/GCE/GCE%20Art%20and%20Design%20%282016%29/GCE%20Art%20and%20Design%20%282016%29-specification-Standard_0.pdf",
+    "topics": [
+      "Research & intention",
+      "Experimentation",
+      "Materials",
+      "Developing ideas",
+      "Portfolio & evaluation"
+    ],
+    "evidence_urls": [
+      "https://ccea.org.uk/post-16/gce/subjects/gce-art-and-design-2016",
+      "https://ccea.org.uk/downloads/docs/Specifications/GCE/GCE%20Art%20and%20Design%20%282016%29/GCE%20Art%20and%20Design%20%282016%29-specification-Standard_0.pdf"
+    ]
+  },
+  {
+    "subject_id": "drama",
+    "qualification": "GCSE",
+    "official_course_name": "GCSE Drama (2017)",
+    "course_code": "5210",
+    "course_page_url": "https://ccea.org.uk/key-stage-4/gcse/subjects/gcse-drama-2017",
+    "specification_url": "https://ccea.org.uk/downloads/docs/Specifications/GCSE/GCSE%20Drama%20%282017%29/GCSE%20Drama%20%282017%29-specification-Standard_3.pdf",
+    "topics": [
+      "Performance skills",
+      "Text interpretation",
+      "Design roles",
+      "Rehearsal process",
+      "Evaluation"
+    ],
+    "evidence_urls": [
+      "https://ccea.org.uk/key-stage-4/gcse/subjects/gcse-drama-2017",
+      "https://ccea.org.uk/downloads/docs/Specifications/GCSE/GCSE%20Drama%20%282017%29/GCSE%20Drama%20%282017%29-specification-Standard_3.pdf"
+    ]
+  },
+  {
+    "subject_id": "music",
+    "qualification": "GCSE",
+    "official_course_name": "GCSE Music (2017)",
+    "course_code": "7010",
+    "course_page_url": "https://ccea.org.uk/key-stage-4/gcse/subjects/gcse-music-2017",
+    "specification_url": "https://ccea.org.uk/downloads/docs/Specifications/GCSE/GCSE%20Music%20%282017%29/GCSE%20Music%20%282017%29-specification-Standard_0.pdf",
+    "topics": [
+      "Listening",
+      "Elements of music",
+      "Composition",
+      "Performance"
+    ],
+    "evidence_urls": [
+      "https://ccea.org.uk/key-stage-4/gcse/subjects/gcse-music-2017",
+      "https://ccea.org.uk/downloads/docs/Specifications/GCSE/GCSE%20Music%20%282017%29/GCSE%20Music%20%282017%29-specification-Standard_0.pdf"
+    ]
+  },
+  {
+    "subject_id": "music",
+    "qualification": "A-level",
+    "official_course_name": "GCE Music (2016)",
+    "course_code": "7010",
+    "course_page_url": "https://ccea.org.uk/post-16/gce/subjects/gce-music-2016",
+    "specification_url": "https://ccea.org.uk/downloads/docs/Specifications/GCE/GCE%20Music%20%282016%29/GCE%20Music%20%282016%29-specification-Standard_0.pdf",
+    "topics": [
+      "Listening",
+      "Elements of music",
+      "Composition",
+      "Performance",
+      "Set works"
+    ],
+    "evidence_urls": [
+      "https://ccea.org.uk/post-16/gce/subjects/gce-music-2016",
+      "https://ccea.org.uk/downloads/docs/Specifications/GCE/GCE%20Music%20%282016%29/GCE%20Music%20%282016%29-specification-Standard_0.pdf"
+    ]
+  },
+  {
+    "subject_id": "media-studies",
+    "qualification": "GCSE",
+    "official_course_name": "GCSE Moving Image Arts (2017)",
+    "course_code": "5350",
+    "course_page_url": "https://ccea.org.uk/key-stage-4/gcse/subjects/gcse-moving-image-arts-2017",
+    "specification_url": "https://ccea.org.uk/downloads/docs/Specifications/GCSE/GCSE%20Moving%20Image%20Arts%20%282017%29/GCSE%20Moving%20Image%20Arts%20%282017%29-specification-Standard_1.pdf",
+    "topics": [
+      "Media language",
+      "Representation",
+      "Audience"
+    ],
+    "evidence_urls": [
+      "https://ccea.org.uk/key-stage-4/gcse/subjects/gcse-moving-image-arts-2017",
+      "https://ccea.org.uk/downloads/docs/Specifications/GCSE/GCSE%20Moving%20Image%20Arts%20%282017%29/GCSE%20Moving%20Image%20Arts%20%282017%29-specification-Standard_1.pdf"
+    ]
+  },
+  {
+    "subject_id": "media-studies",
+    "qualification": "A-level",
+    "official_course_name": "GCE Moving Image Arts (2016)",
+    "course_code": "5350",
+    "course_page_url": "https://ccea.org.uk/post-16/gce/subjects/gce-moving-image-arts-2016",
+    "specification_url": "https://ccea.org.uk/downloads/docs/Specifications/GCE/GCE%20Moving%20Image%20Arts%20%282016%29/GCE%20Moving%20Image%20Arts%20%282016%29-specification-Standard_0.pdf",
+    "topics": [
+      "Media language",
+      "Representation",
+      "Audience"
+    ],
+    "evidence_urls": [
+      "https://ccea.org.uk/post-16/gce/subjects/gce-moving-image-arts-2016",
+      "https://ccea.org.uk/downloads/docs/Specifications/GCE/GCE%20Moving%20Image%20Arts%20%282016%29/GCE%20Moving%20Image%20Arts%20%282016%29-specification-Standard_0.pdf"
+    ]
+  },
+  {
+    "subject_id": "design-technology",
+    "qualification": "GCSE",
+    "official_course_name": "GCSE Technology and Design (2017)",
+    "course_code": "8900",
+    "course_page_url": "https://ccea.org.uk/key-stage-4/gcse/subjects/gcse-technology-and-design-2017",
+    "specification_url": "https://ccea.org.uk/downloads/docs/Specifications/GCSE/GCSE%20Technology%20and%20Design%20%282017%29/GCSE%20Technology%20and%20Design%20%282017%29-specification-Standard_7.pdf",
+    "topics": [
+      "Materials",
+      "Design process",
+      "Systems",
+      "Manufacturing",
+      "NEA project"
+    ],
+    "evidence_urls": [
+      "https://ccea.org.uk/key-stage-4/gcse/subjects/gcse-technology-and-design-2017",
+      "https://ccea.org.uk/downloads/docs/Specifications/GCSE/GCSE%20Technology%20and%20Design%20%282017%29/GCSE%20Technology%20and%20Design%20%282017%29-specification-Standard_7.pdf"
+    ]
+  },
+  {
+    "subject_id": "design-technology",
+    "qualification": "A-level",
+    "official_course_name": "GCE Technology and Design (2016)",
+    "course_code": "8900",
+    "course_page_url": "https://ccea.org.uk/post-16/gce/subjects/gce-technology-and-design-2016",
+    "specification_url": "https://ccea.org.uk/downloads/docs/Specifications/GCE/GCE%20Technology%20and%20Design%20%282016%29/GCE%20Technology%20and%20Design%20%282016%29-specification-Standard_0.pdf",
+    "topics": [
+      "Materials",
+      "Design process",
+      "Systems",
+      "Manufacturing",
+      "NEA project"
+    ],
+    "evidence_urls": [
+      "https://ccea.org.uk/post-16/gce/subjects/gce-technology-and-design-2016",
+      "https://ccea.org.uk/downloads/docs/Specifications/GCE/GCE%20Technology%20and%20Design%20%282016%29/GCE%20Technology%20and%20Design%20%282016%29-specification-Standard_0.pdf"
+    ]
+  },
+  {
+    "subject_id": "physical-education",
+    "qualification": "GCSE",
+    "official_course_name": "GCSE Physical Education (2017)",
+    "course_code": "7210",
+    "course_page_url": "https://ccea.org.uk/key-stage-4/gcse/subjects/gcse-physical-education-2017",
+    "specification_url": "https://ccea.org.uk/downloads/docs/Specifications/GCSE/GCSE%20Physical%20Education%20%282017%29/GCSE%20Physical%20Education%20%282017%29-specification-Standard_2.pdf",
+    "topics": [
+      "Applied anatomy",
+      "Movement analysis",
+      "Training",
+      "Sport psychology",
+      "Evaluation"
+    ],
+    "evidence_urls": [
+      "https://ccea.org.uk/key-stage-4/gcse/subjects/gcse-physical-education-2017",
+      "https://ccea.org.uk/downloads/docs/Specifications/GCSE/GCSE%20Physical%20Education%20%282017%29/GCSE%20Physical%20Education%20%282017%29-specification-Standard_2.pdf"
+    ]
+  },
+  {
+    "subject_id": "environmental-science",
+    "qualification": "A-level",
+    "official_course_name": "GCE Environmental Technology (2016)",
+    "course_code": "3930",
+    "course_page_url": "https://ccea.org.uk/post-16/gce/subjects/gce-environmental-technology-2016",
+    "specification_url": "https://ccea.org.uk/downloads/docs/Specifications/GCE/GCE%20Environmental%20Technology%20%282016%29/GCE%20Environmental%20Technology%20%282016%29-specification-Standard_3.pdf",
+    "topics": [
+      "Earth systems",
+      "Energy resources",
+      "Sustainability"
+    ],
+    "evidence_urls": [
+      "https://ccea.org.uk/post-16/gce/subjects/gce-environmental-technology-2016",
+      "https://ccea.org.uk/downloads/docs/Specifications/GCE/GCE%20Environmental%20Technology%20%282016%29/GCE%20Environmental%20Technology%20%282016%29-specification-Standard_3.pdf"
+    ]
+  },
+  {
+    "subject_id": "spanish",
+    "qualification": "A-level",
+    "official_course_name": "GCE Spanish (2016)",
+    "course_code": "5750",
+    "course_page_url": "https://ccea.org.uk/post-16/gce/subjects/gce-spanish-2016",
+    "specification_url": "https://ccea.org.uk/downloads/docs/Specifications/GCE/GCE%20Spanish%20%282016%29/GCE%20Spanish%20%282016%29-specification-Standard_0.pdf",
+    "topics": [
+      "Identity & culture",
+      "Local area",
+      "School & work",
+      "Grammar",
+      "Speaking & writing"
+    ],
+    "evidence_urls": [
+      "https://ccea.org.uk/post-16/gce/subjects/gce-spanish-2016",
+      "https://ccea.org.uk/downloads/docs/Specifications/GCE/GCE%20Spanish%20%282016%29/GCE%20Spanish%20%282016%29-specification-Standard_0.pdf"
+    ]
+  },
+  {
+    "subject_id": "business",
+    "qualification": "Vocational",
+    "official_course_name": "Level 1 and Level 2 Occupational Studies (2013) – Business and Services",
+    "course_code": "600/8774/2",
+    "course_page_url": "https://ccea.org.uk/key-stage-4/vocational/subjects/level-1-and-level-2-occupational-studies-2013",
+    "specification_url": "https://ccea.org.uk/downloads/docs/Specifications/Level%201%20and%20Level%202/Level%201%20and%20Level%202%20Occupational%20Studies%20%282013%29/Level%201%20and%20Level%202%20Occupational%20Studies%20%282013%29-specification-Standard_8.pdf",
+    "topics": [
+      "Operations",
+      "People & growth"
+    ],
+    "evidence_urls": [
+      "https://ccea.org.uk/key-stage-4/vocational/subjects/level-1-and-level-2-occupational-studies-2013",
+      "https://ccea.org.uk/downloads/docs/Specifications/Level%201%20and%20Level%202/Level%201%20and%20Level%202%20Occupational%20Studies%20%282013%29/Level%201%20and%20Level%202%20Occupational%20Studies%20%282013%29-specification-Standard_8.pdf",
+      "https://ccea.org.uk/key-stage-4/vocational/subjects/level-1-and-level-2-occupational-studies-2013/grade-boundaries"
+    ]
+  },
+  {
+    "subject_id": "construction",
+    "qualification": "Vocational",
+    "official_course_name": "Level 1 and Level 2 Occupational Studies (2013) – Construction",
+    "course_code": "600/8652/X",
+    "course_page_url": "https://ccea.org.uk/key-stage-4/vocational/subjects/level-1-and-level-2-occupational-studies-2013",
+    "specification_url": "https://ccea.org.uk/downloads/docs/Specifications/Level%201%20and%20Level%202/Level%201%20and%20Level%202%20Occupational%20Studies%20%282013%29/Level%201%20and%20Level%202%20Occupational%20Studies%20%282013%29-specification-Standard_6.pdf",
+    "topics": [
+      "Building services",
+      "Materials",
+      "Site practice"
+    ],
+    "evidence_urls": [
+      "https://ccea.org.uk/key-stage-4/vocational/subjects/level-1-and-level-2-occupational-studies-2013",
+      "https://ccea.org.uk/downloads/docs/Specifications/Level%201%20and%20Level%202/Level%201%20and%20Level%202%20Occupational%20Studies%20%282013%29/Level%201%20and%20Level%202%20Occupational%20Studies%20%282013%29-specification-Standard_6.pdf",
+      "https://ccea.org.uk/key-stage-4/vocational/subjects/level-1-and-level-2-occupational-studies-2013/grade-boundaries"
+    ]
+  },
+  {
+    "subject_id": "art-design",
+    "qualification": "Vocational",
+    "official_course_name": "Level 1 and Level 2 Occupational Studies (2013) – Design and Creativity",
+    "course_code": "600/8186/7",
+    "course_page_url": "https://ccea.org.uk/key-stage-4/vocational/subjects/level-1-and-level-2-occupational-studies-2013",
+    "specification_url": "https://ccea.org.uk/downloads/docs/Specifications/Level%201%20and%20Level%202/Level%201%20and%20Level%202%20Occupational%20Studies%20%282013%29/Level%201%20and%20Level%202%20Occupational%20Studies%20%282013%29-specification-Standard_10.pdf",
+    "topics": [
+      "Materials",
+      "Developing ideas",
+      "Portfolio & evaluation"
+    ],
+    "evidence_urls": [
+      "https://ccea.org.uk/key-stage-4/vocational/subjects/level-1-and-level-2-occupational-studies-2013",
+      "https://ccea.org.uk/downloads/docs/Specifications/Level%201%20and%20Level%202/Level%201%20and%20Level%202%20Occupational%20Studies%20%282013%29/Level%201%20and%20Level%202%20Occupational%20Studies%20%282013%29-specification-Standard_10.pdf",
+      "https://ccea.org.uk/key-stage-4/vocational/subjects/level-1-and-level-2-occupational-studies-2013/grade-boundaries"
+    ]
+  },
+  {
+    "subject_id": "engineering",
+    "qualification": "Vocational",
+    "official_course_name": "Level 1 and Level 2 Occupational Studies (2013) – Engineering and Engineering Services",
+    "course_code": "600/8655/5",
+    "course_page_url": "https://ccea.org.uk/key-stage-4/vocational/subjects/level-1-and-level-2-occupational-studies-2013",
+    "specification_url": "https://ccea.org.uk/downloads/docs/Specifications/Level%201%20and%20Level%202/Level%201%20and%20Level%202%20Occupational%20Studies%20%282013%29/Level%201%20and%20Level%202%20Occupational%20Studies%20%282013%29-specification-Standard_11.pdf",
+    "topics": [
+      "Materials",
+      "Manufacturing",
+      "Maintenance"
+    ],
+    "evidence_urls": [
+      "https://ccea.org.uk/key-stage-4/vocational/subjects/level-1-and-level-2-occupational-studies-2013",
+      "https://ccea.org.uk/downloads/docs/Specifications/Level%201%20and%20Level%202/Level%201%20and%20Level%202%20Occupational%20Studies%20%282013%29/Level%201%20and%20Level%202%20Occupational%20Studies%20%282013%29-specification-Standard_11.pdf",
+      "https://ccea.org.uk/key-stage-4/vocational/subjects/level-1-and-level-2-occupational-studies-2013/grade-boundaries"
+    ]
+  },
+  {
+    "subject_id": "animal-care",
+    "qualification": "Vocational",
+    "official_course_name": "Level 1 and Level 2 Occupational Studies (2013) – Environment and Society",
+    "course_code": "600/8653/1",
+    "course_page_url": "https://ccea.org.uk/key-stage-4/vocational/subjects/level-1-and-level-2-occupational-studies-2013",
+    "specification_url": "https://ccea.org.uk/downloads/docs/Specifications/Level%201%20and%20Level%202/Level%201%20and%20Level%202%20Occupational%20Studies%20%282013%29/Level%201%20and%20Level%202%20Occupational%20Studies%20%282013%29-specification-Standard_7.pdf",
+    "topics": [
+      "Animal welfare",
+      "Behaviour",
+      "Health",
+      "Husbandry",
+      "Workplace practice"
+    ],
+    "evidence_urls": [
+      "https://ccea.org.uk/key-stage-4/vocational/subjects/level-1-and-level-2-occupational-studies-2013",
+      "https://ccea.org.uk/downloads/docs/Specifications/Level%201%20and%20Level%202/Level%201%20and%20Level%202%20Occupational%20Studies%20%282013%29/Level%201%20and%20Level%202%20Occupational%20Studies%20%282013%29-specification-Standard_7.pdf",
+      "https://ccea.org.uk/key-stage-4/vocational/subjects/level-1-and-level-2-occupational-studies-2013/grade-boundaries"
+    ]
+  },
+  {
+    "subject_id": "computer-aided-design",
+    "qualification": "Vocational",
+    "official_course_name": "Level 1 and Level 2 Occupational Studies (2013) – Technology and Innovation",
+    "course_code": "600/8775/4",
+    "course_page_url": "https://ccea.org.uk/key-stage-4/vocational/subjects/level-1-and-level-2-occupational-studies-2013",
+    "specification_url": "https://ccea.org.uk/downloads/docs/Specifications/Level%201%20and%20Level%202/Level%201%20and%20Level%202%20Occupational%20Studies%20%282013%29/Level%201%20and%20Level%202%20Occupational%20Studies%20%282013%29-specification-Standard_9.pdf",
+    "topics": [
+      "Digital design",
+      "Development",
+      "Testing"
+    ],
+    "evidence_urls": [
+      "https://ccea.org.uk/key-stage-4/vocational/subjects/level-1-and-level-2-occupational-studies-2013",
+      "https://ccea.org.uk/downloads/docs/Specifications/Level%201%20and%20Level%202/Level%201%20and%20Level%202%20Occupational%20Studies%20%282013%29/Level%201%20and%20Level%202%20Occupational%20Studies%20%282013%29-specification-Standard_9.pdf",
+      "https://ccea.org.uk/key-stage-4/vocational/subjects/level-1-and-level-2-occupational-studies-2013/grade-boundaries"
+    ]
+  },
+  {
+    "subject_id": "physics",
+    "qualification": "A-level",
+    "official_course_name": "GCE Physics (2016)",
+    "course_code": "1210",
+    "course_page_url": "https://ccea.org.uk/post-16/gce/subjects/gce-physics-2016",
+    "specification_url": "https://ccea.org.uk/downloads/docs/Specifications/GCE/GCE%20Physics%20%282016%29/GCE%20Physics%20%282016%29-specification-Standard_0.pdf",
+    "topics": [
+      "Energy",
+      "Electricity",
+      "Particle model",
+      "Forces & motion",
+      "Waves"
+    ],
+    "evidence_urls": [
+      "https://ccea.org.uk/post-16/gce/subjects/gce-physics-2016",
+      "https://ccea.org.uk/downloads/docs/Specifications/GCE/GCE%20Physics%20%282016%29/GCE%20Physics%20%282016%29-specification-Standard_0.pdf",
+      "https://ccea.org.uk/post-16/gce/subjects/gce-physics-2016/grade-boundaries"
+    ]
+  },
+  {
+    "subject_id": "physical-education",
+    "qualification": "A-level",
+    "official_course_name": "GCE Sports Science and the Active Leisure Industry (2016)",
+    "course_code": "MA11",
+    "course_page_url": "https://ccea.org.uk/post-16/gce/subjects/gce-sports-science-and-active-leisure-industry-2016",
+    "specification_url": "https://ccea.org.uk/downloads/docs/Specifications/GCE/GCE%20Sports%20Science%20and%20the%20Active%20Leisure%20Industry%20%282016%29/GCE%20Sports%20Science%20and%20the%20Active%20Leisure%20Industry%20%282016%29-specification-Standard_0.pdf",
+    "topics": [
+      "Applied anatomy",
+      "Training",
+      "Evaluation"
+    ],
+    "evidence_urls": [
+      "https://ccea.org.uk/post-16/gce/subjects/gce-sports-science-and-active-leisure-industry-2016",
+      "https://ccea.org.uk/downloads/docs/Specifications/GCE/GCE%20Sports%20Science%20and%20the%20Active%20Leisure%20Industry%20%282016%29/GCE%20Sports%20Science%20and%20the%20Active%20Leisure%20Industry%20%282016%29-specification-Standard_0.pdf",
+      "https://ccea.org.uk/post-16/gce/subjects/gce-sports-science-and-active-leisure-industry-2016/grade-boundaries"
+    ]
+  }
+]
