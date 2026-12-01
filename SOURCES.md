@@ -38,3 +38,8 @@ The official subject-content page says the GCSE Mathematics subject content is c
 ## Pilot content-bank status
 
 The AQA GCSE Mathematics Algebra pack now contains 300 flashcards and 300 original multiple-choice questions: 200 Foundation-tagged and 100 Higher-tagged items of each type. Foundation selection displays 200; Higher selection is cumulative and displays all 300, including Foundation prerequisite review. The authored examples and deterministic numeric variants are scoped to the algebra areas listed in the official AQA reference above. This is a focused topic pack, not a complete audit of every AQA specification statement or an official AQA resource.
+
+
+## In-app availability counts
+
+The course map counts items in the built-in arrays for the selected qualification, board, topic and available tier. It does not count on-demand Puter output as preloaded bank content. Scoped AQA GCSE Mathematics Algebra subtopic totals are calculated from the item tags and question type; generic starter card labels such as “Definition” or “Method” are not treated as syllabus subtopics. Small counts describe the current bank, not the size of the syllabus. The catalogue goal of 200 flashcards plus 200 questions for each of 270 topic starters (108,000 items) is a target, not current coverage.
