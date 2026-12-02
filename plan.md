@@ -22,7 +22,7 @@ WebLLM requests will be user-initiated and clearly indicated. AI actions include
 
 - `src/App.tsx`: hash-routed application shell, dashboard, course browser/room, flashcards, quizzes, coursework guide, AI assistant, account and settings views.
 - `src/data/`: qualification routes, broad subject catalogue, official board resource hubs, and original starter lessons/questions/flashcards.
-- `src/lib/`: Supabase configuration/auth and account-scoped local/cloud progress helpers, plus the WebLLM AI adapter and response validation.
+- `src/lib/`: Supabase configuration/auth and account-scoped local/cloud progress helpers, plus the WebLLM AI adapter, RAM-aware model selection, model-readiness checks and response validation.
 - `src/styles.css`: responsive visual system, course/flashcard/quiz/account components, accessibility states and reduced-motion behavior.
 - `supabase/migrations/`: SQL schema and user-owned RLS policies for progress.
 - `public/`: route manifest, browser favicon, PWA manifest, install icons and touch icon.

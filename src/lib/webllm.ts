@@ -83,28 +83,68 @@ export type GenerationContext = {
 };
 
 // WebLLM runs locally in the learner's browser. No account, API key, or paid quota is used.
-const MODEL_ID = 'Llama-3.2-1B-Instruct-q4f16_1-MLC';
+const LOW_MEMORY_MODEL = 'Llama-3.2-1B-Instruct-q4f16_1-MLC';
+const HIGHER_MEMORY_MODEL = 'Qwen2-1.5B-Instruct-q4f16_1-MLC';
+type DeviceMemoryNavigator = Navigator & { deviceMemory?: number; gpu?: { requestAdapter: () => Promise<unknown | null> } };
 let enginePromise: Promise<import('@mlc-ai/web-llm').MLCEngine> | null = null;
 let progressCallback: ((text: string) => void) | null = null;
 export function setWebLLMProgressCallback(callback: ((text: string) => void) | null) { progressCallback = callback; }
+function selectedModel() {
+  const memory = typeof navigator === 'undefined' ? 0 : (navigator as DeviceMemoryNavigator).deviceMemory || 0;
+  return memory >= 8
+    ? { id: HIGHER_MEMORY_MODEL, label: 'Qwen2 1.5B Instruct' }
+    : { id: LOW_MEMORY_MODEL, label: 'Llama 3.2 1B Instruct' };
+}
+export function getWebLLMModelDescription() {
+  const model = selectedModel();
+  return `${model.label} · ${model.id === HIGHER_MEMORY_MODEL ? 'about 1.6 GB' : 'about 879 MB'} estimated VRAM`;
+}
 export function webLLMSupported(): boolean { return typeof navigator !== 'undefined' && 'gpu' in navigator; }
+async function createReadyEngine() {
+  const gpu = (navigator as DeviceMemoryNavigator).gpu;
+  if (!gpu || !(await gpu.requestAdapter())) throw new Error('No usable WebGPU adapter is available. Try an up-to-date compatible browser and device.');
+  const model = selectedModel();
+  progressCallback?.(`Preparing ${model.label} for this device…`);
+  const { CreateMLCEngine } = await import('@mlc-ai/web-llm');
+  const engine = await CreateMLCEngine(model.id, {
+    initProgressCallback: (report) => progressCallback?.(report.text || `Loading ${model.label}…`),
+  });
+  // WebLLM can resolve CreateMLCEngine after an aborted reload; probe once so callers never
+  // receive an engine that has not actually loaded a model.
+  try {
+    const ready = await engine.chat.completions.create({ messages: [{ role: 'user', content: 'Reply OK.' }], temperature: 0, max_tokens: 1 });
+    if (!ready.choices[0]?.message?.content) throw new Error('The local model did not pass its readiness check.');
+  } catch (error) {
+    throw new Error(`The local model did not finish loading, so no study request was sent. Retry after the download completes. ${error instanceof Error ? error.message : ''}`);
+  }
+  progressCallback?.(`${model.label} is ready on this device.`);
+  return engine;
+}
 async function getEngine() {
-  if (!webLLMSupported()) throw new Error('This browser or device does not support WebGPU, which WebLLM needs. Try an up-to-date Chrome or Edge browser on a compatible device.');
+  if (!webLLMSupported()) throw new Error('This browser or device does not support WebGPU, which WebLLM needs. Try an up-to-date compatible browser.');
   if (!enginePromise) {
-    enginePromise = import('@mlc-ai/web-llm').then(async ({ CreateMLCEngine }) => CreateMLCEngine(MODEL_ID, {
-      initProgressCallback: (report) => progressCallback?.(report.text || 'Loading local study model…'),
-    })).catch((error) => { enginePromise = null; throw new Error(`The local study model could not be loaded. Check your connection, available device memory, and browser storage, then retry. ${error instanceof Error ? error.message : ''}`); });
+    enginePromise = createReadyEngine().catch((error) => {
+      enginePromise = null;
+      throw new Error(`The local study model could not be loaded. Check your connection, available device memory, and browser storage, then retry. ${error instanceof Error ? error.message : ''}`);
+    });
   }
   return enginePromise;
 }
 export async function askStudyAI(prompt: string, maxTokens = 1800): Promise<string> {
-  const engine = await getEngine();
-  const reply = await engine.chat.completions.create({ messages: [{ role: 'user', content: prompt }], temperature: 0.25, max_tokens: Math.min(maxTokens, 2500) });
-  const text = reply.choices[0]?.message?.content;
-  if (typeof text !== 'string' || !text.trim()) throw new Error('The local study model returned no text. Please try again.');
-  return text;
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    const engine = await getEngine();
+    try {
+      const reply = await engine.chat.completions.create({ messages: [{ role: 'user', content: prompt }], temperature: 0.25, max_tokens: Math.min(maxTokens, 1800) });
+      const text = reply.choices[0]?.message?.content;
+      if (typeof text !== 'string' || !text.trim()) throw new Error('The local study model returned no text. Please try again.');
+      return text;
+    } catch (error) {
+      if (attempt === 0 && error instanceof Error && /model not loaded/i.test(error.message)) { enginePromise = null; continue; }
+      throw error;
+    }
+  }
+  throw new Error('The local model is still unavailable. Please retry after it finishes loading.');
 }
-
 function parseJson<T>(text: string, label: string): T {
   const jsonText = text.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '');
   const start = jsonText.indexOf('{');

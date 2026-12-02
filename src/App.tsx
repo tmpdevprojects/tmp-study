@@ -11,7 +11,7 @@ import { CONTENT_BANK_FLASHCARDS, CONTENT_BANK_QUESTIONS } from './data/bank';
 import { loadCourseBank, type PublicCourseBank } from './data/bank/public-loader';
 import { COURSE_PACKS } from './data/course-roster';
 import { courseProgressKey, sameCourseIdentity, studyProgressKey, type CourseIdentity } from './data/course-identity';
-import { MINIMUM_MOCK_PAPER_MARKS, setWebLLMProgressCallback, askStudyAI, createPracticeCards, createPracticeQuiz, createMockPaper, getMockPaperProfile, markMockPaper, suggestPracticeSubtopics, type GeneratedMockMark, type GeneratedMockQuestion } from './lib/webllm';
+import { MINIMUM_MOCK_PAPER_MARKS, setWebLLMProgressCallback, getWebLLMModelDescription, askStudyAI, createPracticeCards, createPracticeQuiz, createMockPaper, getMockPaperProfile, markMockPaper, suggestPracticeSubtopics, type GeneratedMockMark, type GeneratedMockQuestion } from './lib/webllm';
 import { EMPTY_PROGRESS, fetchCloudProgress, pushCloudProgress, readLocalProgress, writeLocalProgress, type ProgressState, type SavedCourse } from './lib/progress';
 import { getCurrentUser, getSupabase, getSupabaseConfig, hasSupabaseConfig, saveSupabaseConfig, signIn, signOut, signUp } from './lib/supabase';
 import type { User } from '@supabase/supabase-js';
@@ -703,7 +703,7 @@ function App() {
       {suggestions.length > 0 && <div className="ai-subtopic-options"><span className="eyebrow">AI SUGGESTIONS · CHECK AGAINST YOUR SPECIFICATION</span>{suggestions.map((item) => <label key={item}><input type="checkbox" checked={selectedSubtopics.includes(item)} onChange={(event) => setSelectedSubtopics((previous) => event.target.checked ? [...previous, item] : previous.filter((value) => value !== item))} />{item}</label>)}</div>}
       <label className="form-label">Your subtopic or learning points<input value={aiFocus} onChange={(event) => setAiFocus(event.target.value)} placeholder="For example: diffusion, osmosis and active transport" maxLength={300} /></label>
       <label className="form-label">Add notes or material for AI (optional)<textarea value={aiSourceMaterial} onChange={(event) => setAiSourceMaterial(event.target.value)} placeholder="Paste your own notes, class handout extracts you are allowed to use, or key facts to practise…" rows={4} maxLength={5000} /></label>
-      <p className="fine-print">WebLLM requires WebGPU and downloads a local model on first use. Llama 3.2 1B Instruct is estimated at 879 MB VRAM with a 4K default context. First use downloads the model; older phones and long mock papers may still struggle. AI focus suggestions are not an official or complete subtopic map. User notes are used only to tailor this request; check generated content against the official course source.</p>
+      <p className="fine-print">WebLLM requires WebGPU and downloads a local model on first use. {getWebLLMModelDescription()} is selected from the browser-reported device memory. The models use a 4K default context; first use downloads model weights, and long mock papers may exceed the model context. AI focus suggestions are not an official or complete subtopic map. User notes are used only to tailor this request; check generated content against the official course source.</p>
     </section>;
   }
   function boardResourceButtons() {
