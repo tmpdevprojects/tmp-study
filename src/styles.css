@@ -208,8 +208,6 @@ button,a,.panel,.subject-card,.action-card{transition:background-color .18s ease
  .print-instructions li,.print-instructions p{margin:1mm 0;font-size:8pt}
  .print-instructions p{color:#514d56}
  .print-question-paper{padding-top:3mm}
- .print-question-group{break-after:page;page-break-after:always}
- .print-question-group:last-child{break-after:auto;page-break-after:auto}
  .print-question,.print-scheme-question{break-inside:avoid;page-break-inside:avoid;padding:4mm 0 2mm;border-bottom:1px solid #d8d4dc}
  .print-question-heading{display:flex;justify-content:space-between;align-items:baseline;gap:5mm;font-size:9pt}
  .print-question-heading b{white-space:nowrap}
@@ -222,7 +220,7 @@ button,a,.panel,.subject-card,.action-card{transition:background-color .18s ease
  .diagram-point{fill:#7259b1;stroke:#3f315d;stroke-width:1}
  .diagram-label{font:11px Arial,Helvetica,sans-serif;fill:#302d34}
  .print-section-label{margin:5mm 0 0;padding:2mm 0;border-bottom:1px solid #aaa3b0;font-size:8pt;font-weight:700}
- .print-response-page{break-before:page;page-break-before:always;break-inside:avoid;page-break-inside:avoid;padding:5mm 0}
+ .print-response-page{break-inside:avoid;page-break-inside:avoid;padding:5mm 0}
  .print-response-page>i{display:block;height:6mm;border-bottom:1px solid #c6c1ca}
  .print-answer-lines{display:flex;flex-direction:column;gap:5mm;padding:1mm 0 2mm}
  .print-answer-lines i{height:4mm;border-bottom:1px solid #c6c1ca}
