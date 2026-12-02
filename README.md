@@ -39,7 +39,7 @@ The app separates guest progress from each account's local progress. Cloud reads
 
 ## Puter AI
 
-Puter AI is optional and user-invoked through the browser SDK. It can explain a topic, draft original flashcards and quizzes, and generate an original mock-practice set with suggested answers. Do not enter sensitive personal information. Always check generated answers and board-specific details against your current specification. TMP Study does not claim that generated content is official or error-free.
+Puter AI is optional and user-invoked through Puter's browser SDK. It can explain a topic, draft original flashcards and quizzes, and generate original mock practice with suggested answers and indicative marking. AI requests and optional notes are sent to Puter for processing; do not enter sensitive personal information. Learners can sign in, sign out, or manually switch Puter accounts under **Account & settings**. This Puter account is separate from Supabase sign-in and does not change saved study progress. Puter controls AI availability and account limits. Always check generated answers and board-specific details against the current specification; generated content is not official and may be wrong.
 
 ## Install on a phone
 
