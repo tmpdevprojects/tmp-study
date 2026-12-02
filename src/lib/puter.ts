@@ -216,6 +216,7 @@ export async function createPracticeQuiz(context: GenerationContext & { count?: 
 
 export async function createMockPaper(context: GenerationContext, courseTopics: string[] = [context.topic]): Promise<GeneratedMockPaper> {
   const profile = getMockPaperProfile(context);
+  profile.structure += ` Include at least ${profile.minimumExtendedResponses} genuine extended-response questions. For GCSE maths or science, make any 4–6-mark calculation or explanation counted toward this requirement genuinely multi-step or require written reasoning; the AI may label such a response as calculation or explanation instead of extended-response.`;
   const allowedTopics = [...new Set(courseTopics.map((item) => item.trim()).filter(Boolean))];
   if (!allowedTopics.length) allowedTopics.push(context.topic);
   const paperContext = { ...context, topic: allowedTopics.length > 1 ? 'Whole course' : allowedTopics[0] };
@@ -246,8 +247,10 @@ export async function createMockPaper(context: GenerationContext, courseTopics: 
   if (actualTotalMarks < MINIMUM_MOCK_PAPER_MARKS) throw new Error(`The AI draft totals ${actualTotalMarks} marks; the paper must exceed 75 marks (at least ${MINIMUM_MOCK_PAPER_MARKS}), with no upper limit. Please try again.`);
   const diagramCount = validQuestions.filter((question) => Boolean(question.diagram)).length;
   if (diagramCount < profile.minimumDiagrams) throw new Error(`The Mathematics paper needs at least ${profile.minimumDiagrams} useful original figures or diagrams. Please try again.`);
-  const extendedCount = validQuestions.filter((question) => question.responseType === 'extended-response').length;
-  if (extendedCount < profile.minimumExtendedResponses) throw new Error('The generated paper needs more extended-response questions. Please try again.');
+  const extendedCount = validQuestions.filter((question) => question.responseType === 'extended-response'
+    || (question.responseType !== 'short-answer'
+      && question.marks >= (profile.id === 'general-mixed-course' ? Math.ceil(profile.maximumQuestionMarks * 2 / 3) : 4))).length;
+  if (extendedCount < profile.minimumExtendedResponses) throw new Error('The generated paper needs more extended-response questions or substantial multi-step questions. Please try again.');
   const coveredTopicCount = new Set(validQuestions.map((question) => question.topic)).size;
   if (coveredTopicCount < Math.min(validQuestions.length, allowedTopics.length)) throw new Error('The generated paper did not spread its questions across enough course topics. Please try again.');
   if (profile.id === 'aqa-gcse-english-language') {
