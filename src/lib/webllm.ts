@@ -139,7 +139,14 @@ export async function askStudyAI(prompt: string, maxTokens = 1800): Promise<stri
       if (typeof text !== 'string' || !text.trim()) throw new Error('The local study model returned no text. Please try again.');
       return text;
     } catch (error) {
-      if (attempt === 0 && error instanceof Error && /model not loaded/i.test(error.message)) { enginePromise = null; continue; }
+      if (error instanceof Error && /model not loaded/i.test(error.message)) {
+        enginePromise = null;
+        if (attempt === 0) continue;
+      }
+      if (error instanceof Error && /(already been disposed|device lost)/i.test(error.message)) {
+        enginePromise = null;
+        throw new Error('The browser stopped the local WebGPU model session during this request. Its cached engine has been cleared. Please retry once; if this repeats in Safari, refresh the page and try a single-topic paper. It may be a browser or device resource limit.');
+      }
       throw error;
     }
   }
