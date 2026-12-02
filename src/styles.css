@@ -127,3 +127,103 @@ button,a,.panel,.subject-card,.action-card{transition:background-color .18s ease
 .button.secondary-generation:hover:not(:disabled){background:#f0ebff;border-color:#765dbb}
 :root[data-theme="dark"] .button.secondary-generation{background:#342e43;border-color:#716195;color:#eee8ff}
 :root[data-theme="dark"] .button.secondary-generation:hover:not(:disabled){background:#423a56;border-color:#9482c8}
+
+
+/* Written 80-mark mock paper and print-to-PDF exports. */
+.mock-session-head{align-items:flex-start;flex-direction:column}
+.mock-session-title{width:100%}
+.mock-session-title h2{font-family:Manrope,sans-serif;font-size:24px;letter-spacing:-.04em;margin:9px 0 4px}
+.mock-session-title>p{font-size:10px;color:#77737b;margin:0}
+.mock-paper-facts{display:flex;flex-wrap:wrap;gap:7px;margin-top:12px}
+.mock-paper-facts span{padding:7px 9px;border-radius:8px;background:#f3f0e9;color:#5e5963;font-size:9px;font-weight:700}
+.mock-session-actions{width:100%;justify-content:flex-start}
+.mock-session-actions>span{margin-right:auto}
+.mock-export-button{min-height:38px;padding:9px 12px;font-size:10px}
+.mock-question{padding:20px}
+.mock-question h2{white-space:pre-wrap;overflow-wrap:anywhere}
+.mock-question-heading .eyebrow{gap:8px}
+.mock-type-chip{font-size:8px;letter-spacing:.04em;text-transform:capitalize;color:#746c82;background:#f0edf5;border-radius:10px;padding:4px 7px}
+.mock-mark-value{flex:none;padding:6px 9px;border-radius:8px;background:#eee9ff;color:#544284;font-size:9px;font-weight:800;letter-spacing:.06em;white-space:nowrap}
+.mock-answer-label{display:block;margin:12px 0 6px;color:#716d76;font-size:9px;font-weight:800;letter-spacing:.06em;text-transform:uppercase}
+.mock-answer-field{display:block;width:100%;min-height:70px;resize:vertical;padding:11px 12px;border:1px solid #ded9e7;border-radius:10px;background:#fffefa;color:#302d34;font-size:11px;line-height:1.65}
+.mock-answer-field:disabled{opacity:1;background:#f8f7f3;color:#38343c}
+.mock-answer-field::placeholder{color:#99939d}
+.mock-question-spacer{display:none}
+.mock-mark-feedback{margin-top:12px;padding:13px;border:1px solid #e3ddf1;border-radius:11px;background:#f8f6ff}
+.mock-award{font-size:10px;color:#58458a}
+.mock-award strong{margin-left:5px;font-size:12px}
+.mock-mark-feedback>p,.mock-mark-feedback li{font-size:10px;line-height:1.65;color:#5e5964}
+.mock-mark-feedback details{margin-top:9px;padding-top:8px;border-top:1px solid #e3ddf1}
+.mock-mark-feedback summary{font-size:9px;font-weight:800;color:#5c4b8c;cursor:pointer}
+.mock-mark-feedback ul{padding-left:20px}
+.mock-mark-feedback>p:last-child{margin-bottom:0}
+.mock-marking-status{padding:12px;border:1px solid #cbbdf6;border-radius:10px;background:#f4f0ff;color:#58458a;font-size:10px}
+.mock-result{text-align:left}
+.mock-result .button{margin-top:10px}
+:root[data-theme="dark"] .mock-session-title>p{color:#c3bdca}
+:root[data-theme="dark"] .mock-paper-facts span{background:#332f39;color:#e2ddeb}
+:root[data-theme="dark"] .mock-type-chip{background:#38333f;color:#d6c9fb}
+:root[data-theme="dark"] .mock-mark-value{background:#3a344a;color:#e5dcff}
+:root[data-theme="dark"] .mock-answer-field{background:#2a2831;border-color:#514b5b;color:#f2eff6}
+:root[data-theme="dark"] .mock-answer-field:disabled{background:#302e37;color:#ece8f0}
+:root[data-theme="dark"] .mock-answer-field::placeholder{color:#aaa4b0}
+:root[data-theme="dark"] .mock-mark-feedback{background:#2c2934;border-color:#4a4359}
+:root[data-theme="dark"] .mock-award,:root[data-theme="dark"] .mock-mark-feedback summary{color:#d1c2ff}
+:root[data-theme="dark"] .mock-mark-feedback>p,:root[data-theme="dark"] .mock-mark-feedback li{color:#d1ccd5}
+:root[data-theme="dark"] .mock-mark-feedback details{border-color:#4a4359}
+:root[data-theme="dark"] .mock-marking-status{background:#2d2937;border-color:#5a4c79;color:#e0d4ff}
+
+.mock-print-document{display:none}
+@page{size:A4;margin:14mm 15mm 18mm}
+@media print{
+ html,body{width:auto!important;min-width:0!important;background:#fff!important;color:#17151a!important;font:10pt/1.45 Arial,Helvetica,sans-serif!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ body[data-mock-print] .sidebar,body[data-mock-print] .topbar,body[data-mock-print] .site-footer,body[data-mock-print] .toast-message,body[data-mock-print] .mobile-overlay{display:none!important}
+ body[data-mock-print] .app-shell{min-height:0!important;background:#fff!important}
+ body[data-mock-print] .main-area{display:block!important;min-height:0!important;margin:0!important}
+ body[data-mock-print] .page-wrap{display:block!important;width:auto!important;max-width:none!important;margin:0!important;padding:0!important}
+ body[data-mock-print] .page-wrap>:not(.mock-print-document){display:none!important}
+ .mock-print-document{display:none!important;width:100%!important;max-width:none!important;margin:0!important;padding:0!important;border:0!important;background:#fff!important;color:#17151a!important;box-shadow:none!important;font:10pt/1.45 Arial,Helvetica,sans-serif!important}
+ body[data-mock-print="paper"] .mock-print-paper,body[data-mock-print="mark-scheme"] .mock-print-mark-scheme{display:block!important}
+ .print-paper-header{padding:0 0 8mm;border-bottom:2px solid #312b3b}
+ .print-brand{display:flex;align-items:center;gap:8px;padding-bottom:6mm;border-bottom:1px solid #d8d3dc}
+ .print-brand>span:nth-child(2){display:flex;flex-direction:column;gap:2px}
+ .print-brand b{font-size:12pt;letter-spacing:.08em}
+ .print-brand small{font-size:6.5pt;letter-spacing:.12em;color:#5c5663}
+ .print-practice-label{margin-left:auto;border:1px solid #736294;border-radius:3px;padding:4px 7px;color:#4f3e78;font-size:7pt;font-weight:700;letter-spacing:.08em}
+ .print-overline{margin:6mm 0 2mm;color:#5c5368;font-size:7pt;font-weight:700;letter-spacing:.09em}
+ .print-paper-header h1{margin:0;font:700 24pt/1.1 Arial,Helvetica,sans-serif;letter-spacing:-.04em}
+ .print-paper-header h2{margin:2mm 0 1mm;font:700 15pt/1.2 Arial,Helvetica,sans-serif}
+ .print-course-line{margin:0;color:#514d56;font-size:9pt}
+ .print-paper-meta{display:grid;grid-template-columns:1fr 1fr 1fr;margin:7mm 0 5mm;border:1px solid #8a8491;border-radius:3px}
+ .print-paper-meta>div{display:flex;min-height:17mm;flex-direction:column;justify-content:center;gap:2mm;padding:3mm 4mm;border-right:1px solid #b8b3bd}
+ .print-paper-meta>div:last-child{border-right:0}
+ .print-paper-meta small{font-size:6.5pt;font-weight:700;letter-spacing:.09em;color:#5e5864}
+ .print-paper-meta strong{font-size:10pt}
+ .print-candidate-grid{display:grid;grid-template-columns:1.4fr .8fr .8fr;gap:5mm;margin:5mm 0;font-size:8pt;font-weight:700}
+ .print-candidate-grid>div{display:flex;flex-direction:column;gap:4mm}
+ .print-candidate-grid i{height:7mm;border-bottom:1px solid #77717d}
+ .print-instructions{margin-top:5mm;padding:4mm 5mm;border:1px solid #c6c1ca;border-radius:3px}
+ .print-instructions h3{margin:0 0 2mm;font-size:9pt}
+ .print-instructions ol{margin:0;padding-left:5mm}
+ .print-instructions li,.print-instructions p{margin:1mm 0;font-size:8pt}
+ .print-instructions p{color:#514d56}
+ .print-question-paper{padding-top:3mm}
+ .print-question,.print-scheme-question{break-inside:avoid;page-break-inside:avoid;padding:4mm 0 2mm;border-bottom:1px solid #d8d4dc}
+ .print-question-heading{display:flex;justify-content:space-between;align-items:baseline;gap:5mm;font-size:9pt}
+ .print-question-heading b{white-space:nowrap}
+ .print-question>p,.print-scheme-question>p{margin:2mm 0;white-space:pre-wrap;overflow-wrap:anywhere;font-size:9pt}
+ .print-answer-lines{display:flex;flex-direction:column;gap:5mm;padding:1mm 0 2mm}
+ .print-answer-lines i{height:4mm;border-bottom:1px solid #c6c1ca}
+ .print-disclaimer{margin:5mm 0 0;padding:3mm;border-left:3px solid #79649d;background:#f4f1f8;font-size:8pt}
+ .print-scheme-question h3{margin:3mm 0 1mm;font-size:8.5pt}
+ .print-scheme-question ul{margin:1mm 0 3mm;padding-left:6mm}
+ .print-scheme-question li{margin:1mm 0;font-size:8.5pt}
+ .print-paper-footer{display:flex;justify-content:space-between;gap:7mm;margin-top:8mm;padding-top:3mm;border-top:1px solid #bcb7c1;color:#514d56;font-size:7pt}
+ .print-paper-footer span:last-child{text-align:right}
+ .mock-print-mark-scheme .print-question-heading b{color:#43366c}
+}
+
+@media(max-width:720px){.mock-session-actions{align-items:stretch}.mock-session-actions>.button{width:100%}.mock-session-actions>span{width:max-content;margin-right:0}.mock-question{padding:15px}.mock-answer-field{font-size:12px}}
+
+.mock-export-note{width:100%;margin:0;color:#77717d;font-size:9px;line-height:1.55}.mock-export-note b{color:#544284}
+:root[data-theme="dark"] .mock-export-note{color:#c3bdca}:root[data-theme="dark"] .mock-export-note b{color:#d1c2ff}
