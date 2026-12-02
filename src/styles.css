@@ -227,3 +227,7 @@ button,a,.panel,.subject-card,.action-card{transition:background-color .18s ease
 
 .mock-export-note{width:100%;margin:0;color:#77717d;font-size:9px;line-height:1.55}.mock-export-note b{color:#544284}
 :root[data-theme="dark"] .mock-export-note{color:#c3bdca}:root[data-theme="dark"] .mock-export-note b{color:#d1c2ff}
+
+.mock-coverage-note{margin:10px 0 0;color:#77717d;font-size:9px;line-height:1.55}.mock-topic-chip{max-width:210px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+:root[data-theme="dark"] .mock-coverage-note{color:#c3bdca}
+@media print{.print-topic-label{font-size:7pt;font-weight:400;color:#5c5663}}
