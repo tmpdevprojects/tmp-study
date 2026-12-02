@@ -1,6 +1,6 @@
 # TMP Study expanded course and track scope
 
-**Status:** scope enumeration is complete. A 21-item, seven-board sample pilot exists as `pilot-not-published`; full content authoring has not started. The current roster has official HTTPS source URLs for 76 of 364 verified identities; 288 have no source URL and must remain blocked until exact course/code matches are found in the existing audits. Cambridge topic mappings remain provisional and excluded.
+**Status:** scope enumeration is complete. All 364 verified identities now have official HTTPS URLs matched by exact board/qualification/subject/course-code against the existing audit records. Sol and Luna have each produced a separate 21-item, seven-board pilot marked `pilot-not-published`. A resumable all-board generator has started a smoke run for one topic on each board; the full 1,722-topic target is not yet authored. Cambridge topic mappings remain provisional and excluded.
 
 The authoring target is **50 flashcards and 54 questions per topic unit**. A topic unit is one unique mapped topic under a valid board, qualification, subject, course variant, and applicable track combination. The roster preserves exact course variants where the audit expanded them. Each entry carries a deterministic bank key so separate specifications and tracks cannot collapse into one subject-level bank.
 
@@ -22,7 +22,7 @@ The authoring target is **50 flashcards and 54 questions per topic unit**. A top
 **Including Cambridge International provisionally:** 371 keys, 1,757 base topic units, 1,977 expanded topic units, and 81 route/track packs (76 verified + 5 provisional). This means up to **98,850 flashcards + 106,758 questions = 205,608 planned items**. Cambridge adds 255 provisional topic units; its route set is sourced, but topic-to-syllabus alignment remains unverified.
 
 Implementation note: the public v2 bank loader and course selectors now use the exact roster identity, including course variant and track/tier dimensions; progress, bookmarks, saved courses, reviews, quizzes, and lessons are scoped to that identity. The loader requires matching roster topics, HTTPS sources, valid content, and exactly 50 flashcards plus 54 questions per topic. The public bank manifest remains empty until a complete pack passes validation.
-The 50-card/54-question counts are planned quantities, not authored content. A non-published sample pilot has generated 21 items total across one exact identity per verified board (two cards and one question each); it is not a complete bank. Existing AQA GCSE Mathematics Algebra inventory (300 cards and 300 questions) remains legacy content and is not included as a validated new pack.
+The 50-card/54-question counts are planned quantities, not yet complete authored content. Two non-published pilots each contain 21 items total across one exact identity per verified board (two cards and one question each); neither is a complete bank. The measured Luna pilot used 1,788 prompt and 1,329 completion tokens and cost an estimated $0.000843 at its live catalog rates; linear extrapolation to the 179,088-item target is about $7.19 and is only a planning estimate. Existing AQA GCSE Mathematics Algebra inventory (300 cards and 300 questions) remains legacy content and is not included as a validated new pack.
 
 ## Counting and identity rules
 

@@ -11,14 +11,15 @@ import { CONTENT_BANK_FLASHCARDS, CONTENT_BANK_QUESTIONS } from './data/bank';
 import { loadCourseBank, type PublicCourseBank } from './data/bank/public-loader';
 import { COURSE_PACKS } from './data/course-roster';
 import { courseProgressKey, sameCourseIdentity, studyProgressKey, type CourseIdentity } from './data/course-identity';
-import { askPuter, createPracticeCards, createPracticeQuiz } from './lib/puter';
+import { askPuter, createPracticeCards, createPracticeQuiz, suggestPracticeSubtopics } from './lib/puter';
 import { EMPTY_PROGRESS, fetchCloudProgress, pushCloudProgress, readLocalProgress, writeLocalProgress, type ProgressState, type SavedCourse } from './lib/progress';
 import { getCurrentUser, getSupabase, getSupabaseConfig, hasSupabaseConfig, saveSupabaseConfig, signIn, signOut, signUp } from './lib/supabase';
 import type { User } from '@supabase/supabase-js';
 
-type Tab = 'home' | 'explore' | 'course' | 'flashcards' | 'quiz' | 'coursework' | 'ai' | 'account';
+type Tab = 'home' | 'explore' | 'course' | 'flashcards' | 'quiz' | 'mocks' | 'coursework' | 'ai' | 'account';
 type Theme = 'light' | 'dark';
-const TAB_LABELS: Record<Tab, string> = { home: 'Home', explore: 'Explore subjects', course: 'Course room', flashcards: 'Flashcards', quiz: 'Quiz & mocks', coursework: 'Coursework studio', ai: 'Study assistant', account: 'Account & settings' };
+type MockExamSession = { scopeKey: string; questions: Question[]; answers: (number | null)[]; submitted: boolean; source: 'course' | 'reviewed-cards' };
+const TAB_LABELS: Record<Tab, string> = { home: 'Home', explore: 'Explore subjects', course: 'Course room', flashcards: 'Flashcards', quiz: 'Quick quiz', mocks: 'Mock exams', coursework: 'Coursework studio', ai: 'Study assistant', account: 'Account & settings' };
 const SETUP_SQL = `create table if not exists public.study_progress (
   user_id uuid not null references auth.users(id) on delete cascade,
   item_id text not null,
@@ -44,7 +45,7 @@ function NavIcon({ tab }: { tab: Tab }) {
   const common = { size: 18, strokeWidth: 1.8 };
   const icons: Record<Tab, JSX.Element> = {
     home: <Layers3 {...common} />, explore: <Compass {...common} />, course: <BookOpen {...common} />,
-    flashcards: <LibraryBig {...common} />, quiz: <FileQuestion {...common} />, coursework: <Target {...common} />,
+    flashcards: <LibraryBig {...common} />, quiz: <FileQuestion {...common} />, mocks: <FileQuestion {...common} />, coursework: <Target {...common} />,
     ai: <Sparkles {...common} />, account: <Settings2 {...common} />,
   };
   return icons[tab];
@@ -129,6 +130,11 @@ function App() {
   const [quizChoice, setQuizChoice] = useState<number | null>(null);
   const [quizDone, setQuizDone] = useState(false);
   const [quizScore, setQuizScore] = useState(0);
+  const [aiFocus, setAiFocus] = useState('');
+  const [aiSourceMaterial, setAiSourceMaterial] = useState('');
+  const [suggestedSubtopics, setSuggestedSubtopics] = useState<{ scopeKey: string; items: string[] } | null>(null);
+  const [selectedSubtopics, setSelectedSubtopics] = useState<string[]>([]);
+  const [mockExam, setMockExam] = useState<MockExamSession | null>(null);
   const [aiQuestion, setAiQuestion] = useState('');
   const [aiOutput, setAiOutput] = useState<{ scopeKey: string; text: string } | null>(null);
   const [aiBusy, setAiBusy] = useState(false);
@@ -174,7 +180,7 @@ function App() {
   const allCourseSubjects = useMemo(() => {
     const all = SUBJECTS.filter((item) => item.qualifications.includes(qualification));
     const auditedForBoard = COURSE_PACKS.filter((pack) => pack.qualification === qualification && pack.boardId === boardId);
-    return auditedForBoard.length ? all.filter((item) => auditedForBoard.some((pack) => pack.subjectId === item.id)) : all;
+    return all.filter((item) => auditedForBoard.some((pack) => pack.subjectId === item.id));
   }, [qualification, boardId]);
   const visibleSubjects = useMemo(() => allCourseSubjects.filter((item) => `${item.title} ${item.group} ${item.intro}`.toLowerCase().includes(searchTerm.toLowerCase())), [allCourseSubjects, searchTerm]);
   const topicKey = (value: string) => value.toLowerCase().replace(/[^a-z0-9]/g, '');
@@ -186,9 +192,18 @@ function App() {
   const generalTopicCards = generalCourseCards.filter((card) => topicKey(card.topic).includes(topicKey(topic)) || topicKey(topic).includes(topicKey(card.topic)));
   const topicSeedCards = scopedTopicCards.length ? scopedTopicCards : selectedCourseBank ? [] : generalTopicCards;
   const seedCards = topicSeedCards.length ? topicSeedCards : selectedCourseBank ? [] : (scopedCourseCards.length ? scopedCourseCards : generalCourseCards);
-  const activeCards = generatedCards?.scopeKey === studyContextKey ? generatedCards.items : seedCards;
+
+  const selectedAiFocus = [...selectedSubtopics, aiFocus.trim()].filter(Boolean).join(', ');
+  const suggestionScopeKey = `${studyContextKey}::${aiFocus.trim()}::${aiSourceMaterial}`;
+  const aiGenerationScopeKey = `${suggestionScopeKey}::${selectedSubtopics.join('|')}`;
+  const suggestionScopeKeyRef = useRef(suggestionScopeKey);
+  const aiGenerationScopeKeyRef = useRef(aiGenerationScopeKey);
+  suggestionScopeKeyRef.current = suggestionScopeKey;
+  aiGenerationScopeKeyRef.current = aiGenerationScopeKey;
+  const activeCards = generatedCards?.scopeKey === aiGenerationScopeKey ? generatedCards.items : seedCards;
   const deckKey = studyContextKey;
   const courseTopicProgressKey = studyContextKey;
+  const recentlyReviewedCards = activeCards.filter((card) => Boolean(reviewed[`${deckKey}:${card.id}`]));
   const currentCard = activeCards[cardIndex];
   const publicScopedQuestions = selectedCourseBank ? selectedCourseBank.questions.map((question) => ({ ...question, subjectId: selectedCourseBank.subjectId, qualification: selectedCourseBank.qualification, board: selectedCourseBank.boardId, courseVariantId: selectedCourseBank.courseVariantId, scienceRoute: selectedCourseBank.scienceRoute, tier: selectedCourseBank.tier, trackId: selectedCourseBank.trackId })) : [];
   const allSubjectQuiz = [...(QUIZZES[subjectId] || []), ...CONTENT_BANK_QUESTIONS.filter((item) => item.subjectId === subjectId), ...publicScopedQuestions];
@@ -198,8 +213,10 @@ function App() {
   const generalTopicQuiz = generalCourseQuiz.filter((question) => topicKey(question.topic).includes(topicKey(topic)) || topicKey(topic).includes(topicKey(question.topic)));
   const topicSeedQuiz = scopedTopicQuiz.length ? scopedTopicQuiz : generalTopicQuiz;
   const courseSeedQuiz = scopedCourseQuiz.length ? scopedCourseQuiz : generalCourseQuiz;
-  const activeQuiz = quizItems?.scopeKey === studyContextKey ? quizItems.items : (topicSeedQuiz.length ? topicSeedQuiz : selectedCourseBank ? [] : courseSeedQuiz);
+  const activeQuiz = quizItems?.scopeKey === aiGenerationScopeKey ? quizItems.items : (topicSeedQuiz.length ? topicSeedQuiz : selectedCourseBank ? [] : courseSeedQuiz);
   const currentQuestion = activeQuiz[quizIndex];
+  const activeMockExam = mockExam?.scopeKey === aiGenerationScopeKey ? mockExam : null;
+  const generationContext = () => ({ level: qualification, subject: selectedSubject.title, board: selectedBoard.name, courseVariantId: courseIdentity.courseVariantId, scienceRoute: courseIdentity.scienceRoute, tier: courseIdentity.tier, trackId: courseIdentity.trackId, track, topic, focus: selectedAiFocus, sourceMaterial: aiSourceMaterial });
   const availableVariantPacks = [...new Map(coursePacks.map((pack) => [pack.courseVariantId, pack])).values()];
   const availableRoutes = [...new Set(coursePacks.filter((pack) => pack.courseVariantId === courseVariantId).map((pack) => pack.scienceRoute).filter(Boolean))];
   const availableTiers = [...new Set(coursePacks.filter((pack) => pack.courseVariantId === courseVariantId && pack.scienceRoute === scienceRoute).map((pack) => pack.tier).filter(Boolean))];
@@ -277,7 +294,7 @@ function App() {
   useEffect(() => {
     const onHashChange = () => {
       const next = location.hash.replace('#/', '') as Tab;
-      if (['home', 'explore', 'course', 'flashcards', 'quiz', 'coursework', 'ai', 'account'].includes(next)) setTab(next);
+      if (['home', 'explore', 'course', 'flashcards', 'quiz', 'mocks', 'coursework', 'ai', 'account'].includes(next)) setTab(next);
     };
     window.addEventListener('hashchange', onHashChange);
     return () => window.removeEventListener('hashchange', onHashChange);
@@ -342,8 +359,8 @@ function App() {
   }, [qualification, boardId, subjectId, courseVariantId, scienceRoute, tier, courseIdentity.trackId]);
 
   useEffect(() => {
-    if (selectedCourseBank?.topics.length && !selectedCourseBank.topics.includes(topic)) setTopic(selectedCourseBank.topics[0]);
-  }, [selectedCourseBank, topic]);
+    if (selectedCoursePack?.topics.length && !selectedCoursePack.topics.includes(topic)) setTopic(selectedCoursePack.topics[0]);
+  }, [selectedCoursePack, topic]);
 
   useEffect(() => {
     const ownerId = user?.id;
@@ -391,8 +408,20 @@ function App() {
     setQuizChoice(null);
     setQuizDone(false);
     setQuizScore(0);
+    setMockExam(null);
+    setSuggestedSubtopics(null);
+    setSelectedSubtopics([]);
+    setAiFocus('');
+    setAiSourceMaterial('');
     setAiOutput(null);
   }, [qualification, boardId, courseVariantId, scienceRoute, tier, subjectId, topic]);
+
+  useEffect(() => {
+    aiRequestSequence.current += 1;
+    setAiBusy(false);
+    setGeneratedCards(null); setQuizItems(null); setMockExam(null);
+    setCardIndex(0); setFlipped(false); setQuizIndex(0); setQuizChoice(null); setQuizDone(false); setQuizScore(0);
+  }, [aiGenerationScopeKey]);
 
   useEffect(() => {
     if (!currentCard) return;
@@ -420,7 +449,7 @@ function App() {
   }
   function nextCard() { setFlipped(false); setCardIndex((value) => Math.min(value + 1, Math.max(0, activeCards.length - 1))); }
   function previousCard() { setFlipped(false); setCardIndex((value) => Math.max(0, value - 1)); }
-  function startQuiz(items?: Question[], scopeKey = studyContextKey) {
+  function startQuiz(items?: Question[], scopeKey = aiGenerationScopeKey) {
     const questions = items || (topicSeedQuiz.length ? topicSeedQuiz : selectedCourseBank ? [] : courseSeedQuiz);
     setQuizItems({ scopeKey, items: questions });
     setQuizIndex(0); setQuizChoice(null); setQuizDone(false); setQuizScore(0);
@@ -463,28 +492,62 @@ function App() {
     catch { notify('Copy was blocked by the browser. Select and copy the SQL shown below.'); setShowSql(true); }
   }
   async function generateCards() {
-    const requestScopeKey = studyContextKey;
+    const requestScopeKey = aiGenerationScopeKey;
     const requestId = ++aiRequestSequence.current;
     setAiBusy(true);
     try {
-      const cards = await createPracticeCards({ level: qualification, subject: selectedSubject.title, board: selectedBoard.name, courseVariantId: courseIdentity.courseVariantId, scienceRoute: courseIdentity.scienceRoute, tier: courseIdentity.tier, trackId: courseIdentity.trackId, track, topic });
-      if (requestId !== aiRequestSequence.current || requestScopeKey !== studyContextKeyRef.current) return;
-      setGeneratedCards({ scopeKey: requestScopeKey, items: cards.map((card, index) => ({ ...card, id: `ai-${Date.now()}-${index}`, topic: card.topic || topic, tag: 'AI-generated' })) });
-      setCardIndex(0); setFlipped(false); notify('Fresh AI flashcards are ready. Check them against your course specification.');
-    } catch (error) { if (requestId === aiRequestSequence.current && requestScopeKey === studyContextKeyRef.current) notify(readableError(error)); }
+      const cards = await createPracticeCards({ ...generationContext(), count: 16 });
+      if (requestId !== aiRequestSequence.current || requestScopeKey !== aiGenerationScopeKeyRef.current) return;
+      setGeneratedCards({ scopeKey: requestScopeKey, items: cards.map((card, index) => ({ ...card, id: `ai-${Date.now()}-${index}`, topic: card.topic || topic, tag: 'AI-generated · 16 cards' })) });
+      setCardIndex(0); setFlipped(false); notify('Your 16-card AI deck is ready. Check it against your course specification.');
+    } catch (error) { if (requestId === aiRequestSequence.current && requestScopeKey === aiGenerationScopeKeyRef.current) notify(readableError(error)); }
     finally { if (requestId === aiRequestSequence.current) setAiBusy(false); }
   }
   async function generateQuiz() {
-    const requestScopeKey = studyContextKey;
+    const requestScopeKey = aiGenerationScopeKey;
     const requestId = ++aiRequestSequence.current;
     setAiBusy(true);
     try {
-      const questions = await createPracticeQuiz({ level: qualification, subject: selectedSubject.title, board: selectedBoard.name, courseVariantId: courseIdentity.courseVariantId, scienceRoute: courseIdentity.scienceRoute, tier: courseIdentity.tier, trackId: courseIdentity.trackId, track, topic, count: 5 });
-      if (requestId !== aiRequestSequence.current || requestScopeKey !== studyContextKeyRef.current) return;
+      const questions = await createPracticeQuiz({ ...generationContext(), count: 10 });
+      if (requestId !== aiRequestSequence.current || requestScopeKey !== aiGenerationScopeKeyRef.current) return;
       const converted = questions.map((question, index) => ({ ...question, id: `aiq-${Date.now()}-${index}`, topic: question.topic || topic }));
       startQuiz(converted, requestScopeKey); notify('An original AI quiz is ready. Check generated answers before relying on them.');
-    } catch (error) { if (requestId === aiRequestSequence.current && requestScopeKey === studyContextKeyRef.current) notify(readableError(error)); }
+    } catch (error) { if (requestId === aiRequestSequence.current && requestScopeKey === aiGenerationScopeKeyRef.current) notify(readableError(error)); }
     finally { if (requestId === aiRequestSequence.current) setAiBusy(false); }
+  }
+  async function generateMockExam(reviewCards: Flashcard[] = []) {
+    const requestScopeKey = aiGenerationScopeKey;
+    const requestId = ++aiRequestSequence.current;
+    setAiBusy(true);
+    try {
+      const questions = await createPracticeQuiz({ ...generationContext(), count: 10, reviewedCards: reviewCards.map(({ front, back }) => ({ front, back })) });
+      if (requestId !== aiRequestSequence.current || requestScopeKey !== aiGenerationScopeKeyRef.current) return;
+      setMockExam({ scopeKey: requestScopeKey, questions: questions.map((question, index) => ({ ...question, id: `mock-${Date.now()}-${index}`, topic: question.topic || topic })), answers: questions.map(() => null), submitted: false, source: reviewCards.length ? 'reviewed-cards' : 'course' });
+      go('mocks');
+      notify(reviewCards.length ? 'Your 10-question review mock is ready.' : 'Your 10-question mock is ready. Answer it, then submit for marking.');
+    } catch (error) { if (requestId === aiRequestSequence.current && requestScopeKey === aiGenerationScopeKeyRef.current) notify(readableError(error)); }
+    finally { if (requestId === aiRequestSequence.current) setAiBusy(false); }
+  }
+  async function suggestSubtopics() {
+    const requestScopeKey = suggestionScopeKey;
+    const requestId = ++aiRequestSequence.current;
+    setAiBusy(true);
+    try {
+      const items = await suggestPracticeSubtopics(generationContext());
+      if (requestId !== aiRequestSequence.current || requestScopeKey !== suggestionScopeKeyRef.current) return;
+      setSuggestedSubtopics({ scopeKey: requestScopeKey, items }); setSelectedSubtopics([]);
+      if (!items.length) notify('No focus suggestions came back. Try entering a subtopic or learning objective yourself.');
+    } catch (error) { if (requestId === aiRequestSequence.current && requestScopeKey === suggestionScopeKeyRef.current) notify(readableError(error)); }
+    finally { if (requestId === aiRequestSequence.current) setAiBusy(false); }
+  }
+  function submitMockExam() {
+    if (!mockExam || mockExam.scopeKey !== aiGenerationScopeKey || mockExam.submitted) return;
+    if (mockExam.answers.some((answer) => answer === null)) { notify('Answer all 10 questions before submitting.'); return; }
+    const correct = mockExam.questions.reduce((total, question, index) => total + (mockExam.answers[index] === question.answerIndex ? 1 : 0), 0);
+    const previous = progress.quizByCourse[courseTopicProgressKey] || { attempts: 0, correct: 0 };
+    updateProgress({ quizAttempts: progress.quizAttempts + mockExam.questions.length, quizCorrect: progress.quizCorrect + correct, quizByCourse: { ...progress.quizByCourse, [courseTopicProgressKey]: { attempts: previous.attempts + mockExam.questions.length, correct: previous.correct + correct } } });
+    setMockExam({ ...mockExam, submitted: true });
+    notify(`Mock marked: ${correct} out of ${mockExam.questions.length}.`);
   }
   async function copyAssistantResponse() {
     if (!aiOutput || aiOutput.scopeKey !== studyContextKey) return;
@@ -509,11 +572,6 @@ function App() {
       return true;
     } finally { if (requestId === aiRequestSequence.current) setAiBusy(false); }
   }
-  async function createMock() {
-    const prompt = `Create a complete original ${qualification} ${selectedSubject.title} mock test for TMP Study, aligned only at a broad level with ${selectedBoard.name}. Course variant: ${courseIdentity.courseVariantId || 'not specified'}. Science route: ${courseIdentity.scienceRoute || 'not applicable'}. Tier: ${courseIdentity.tier || 'not applicable'}. Topic focus: ${topic}. Write 10 varied questions with clear instructions, numbered parts, and mark allocations; state a suggested time and total marks. Then give a separate worked answer guide and indicative marking points for every question. Format with clear Markdown headings, blank lines between sections, numbered questions, and concise readable lists. Use standard Markdown math: $...$ for inline expressions and $$...$$ for display equations; do not use HTML or the \\(...\\) / \\[...\\] delimiter forms. Avoid deeply nested lists. Do not reproduce or imitate an existing board paper or claim this is official. Because no course specification text was supplied, label assumptions and remind the student to compare it with the current official specification.`;
-    if (await askAssistant(prompt)) go('ai');
-  }
-
   const progressPercent = progress.quizAttempts ? Math.round((progress.quizCorrect / progress.quizAttempts) * 100) : 0;
   const currentSavedCourseKey = courseProgressKey(courseIdentity);
   const currentSavedCourse = progress.savedCourses.find((course) => course.key === currentSavedCourseKey);
@@ -530,7 +588,7 @@ function App() {
     return { key: `${group.qualification}:${group.subjectId}`, title: subject?.title || group.subjectId, glyph: subject?.glyph || '•', qualification: group.qualification, cards: reviewedCards.size, attempts, correct, lessons: lessons.size, updatedAt: subjectCourses[0]?.lastOpenedAt || '' };
   }).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
   const storedDeckCompletion = Math.min(activeCards.length, Object.keys(progress.reviews).filter((key) => key.startsWith(`${deckKey}:`)).length);
-  const topics = selectedCourseBank?.topics.length ? selectedCourseBank.topics : selectedCoursePack?.topics.length ? selectedCoursePack.topics : selectedSubject.topics;
+  const topics = selectedCoursePack?.topics.length ? selectedCoursePack.topics : [];
   const lessonSubjectId = selectedSubject.id === 'mathematics' ? 'maths' : selectedSubject.id;
   const lessonKey = `${lessonSubjectId}-${topic.toLowerCase().includes('algebra') ? 'algebra' : topic.toLowerCase().includes('cell') ? 'cells' : topic.toLowerCase().includes('bond') ? 'bonding' : topic.toLowerCase().includes('energy') ? 'energy' : topic.toLowerCase().includes('algorithm') ? 'algorithms' : 'general'}`;
   const lessonProgressKey = `${studyContextKey}:${lessonKey}`;
@@ -557,6 +615,15 @@ function App() {
       {availableTiers.length > 0 && <label><span>Tier</span><select value={tier} onChange={(event) => setTier(event.target.value)} aria-label="Course tier">{availableTiers.map((value) => <option key={value} value={value}>{value}</option>)}</select></label>}
     </div>;
   }
+  function generationControls() {
+    const suggestions = suggestedSubtopics?.scopeKey === suggestionScopeKey ? suggestedSubtopics.items : [];
+    return <section className="ai-focus-panel panel">{!selectedCoursePack && <p className="course-honesty" role="status">No verified course-map entry matches this qualification, board and subject. AI generation is disabled until you choose an audited course; Cambridge remains excluded pending syllabus mapping.</p>}<div className="panel-top"><div><span className="eyebrow">CHOOSE WHAT TO STUDY</span><small className="library-caption">The course topic list is the audited course roster. Add a subtopic or your own notes to focus AI practice.</small></div><button className="button button-lilac" onClick={suggestSubtopics} disabled={aiBusy || !selectedCoursePack}><Sparkles size={15} /> {aiBusy ? 'Finding focus areas…' : 'Suggest subtopics'}</button></div>
+      {suggestions.length > 0 && <div className="ai-subtopic-options"><span className="eyebrow">AI SUGGESTIONS · CHECK AGAINST YOUR SPECIFICATION</span>{suggestions.map((item) => <label key={item}><input type="checkbox" checked={selectedSubtopics.includes(item)} onChange={(event) => setSelectedSubtopics((previous) => event.target.checked ? [...previous, item] : previous.filter((value) => value !== item))} />{item}</label>)}</div>}
+      <label className="form-label">Your subtopic or learning points<input value={aiFocus} onChange={(event) => setAiFocus(event.target.value)} placeholder="For example: diffusion, osmosis and active transport" maxLength={300} /></label>
+      <label className="form-label">Add notes or material for AI (optional)<textarea value={aiSourceMaterial} onChange={(event) => setAiSourceMaterial(event.target.value)} placeholder="Paste your own notes, class handout extracts you are allowed to use, or key facts to practise…" rows={4} maxLength={5000} /></label>
+      <p className="fine-print">AI focus suggestions are not an official or complete subtopic map. User notes are used only to tailor this request; check generated content against the official course source.</p>
+    </section>;
+  }
   function boardResourceButtons() {
     return <div className="resource-link-row"><a className="resource-button" href={selectedBoard.specUrl} target="_blank" rel="noreferrer"><BookOpen size={16} /> Specification <ArrowUpRight size={14} /></a><a className="resource-button" href={selectedBoard.papersUrl} target="_blank" rel="noreferrer"><FileQuestion size={16} /> Past papers <ArrowUpRight size={14} /></a></div>;
   }
@@ -575,7 +642,7 @@ function App() {
       <button className="brand-lockup" onClick={() => go('home')} aria-label="TMP Study home"><TMPMark /><span><b>TMP</b><small>STUDY</small></span></button>
       <div className="sidebar-label">YOUR DESK</div>
       <nav className="side-nav" aria-label="Main navigation">
-        {(['home', 'explore', 'flashcards', 'quiz', 'coursework', 'ai'] as Tab[]).map((item) => <button key={item} className={`nav-item ${tab === item || (item === 'explore' && tab === 'course') ? 'active' : ''}`} onClick={() => go(item)}><NavIcon tab={item} /><span>{TAB_LABELS[item]}</span>{item === 'ai' && <span className="nav-spark">NEW</span>}</button>)}
+        {(['home', 'explore', 'flashcards', 'quiz', 'mocks', 'coursework', 'ai'] as Tab[]).map((item) => <button key={item} className={`nav-item ${tab === item || (item === 'explore' && tab === 'course') ? 'active' : ''}`} onClick={() => go(item)}><NavIcon tab={item} /><span>{TAB_LABELS[item]}</span>{item === 'ai' && <span className="nav-spark">NEW</span>}</button>)}
       </nav>
       <div className="sidebar-course-label"><span>MY COURSE</span><button aria-label="Explore all courses" onClick={() => go('explore')}><ArrowUpRight size={14} /></button></div>
       <button className={`course-mini ${tab === 'course' ? 'selected' : ''}`} onClick={() => go('course')}><span className="course-mini-icon">{selectedSubject.glyph}</span><span><strong>{selectedSubject.title}</strong><small>{qualification} · {selectedBoard.name}{selectedCoursePack?.courseCodes[0] ? ` · ${selectedCoursePack.courseCodes[0]}` : ''}{scienceRoute ? ` · ${scienceRoute}` : ''}{tier ? ` · ${tier}` : ''}</small></span><ChevronDown size={15} /></button>
@@ -623,8 +690,9 @@ function App() {
           <section className="course-head"><div><div className="eyebrow">COURSE ROOM <span className="eyebrow-line" /></div><h1>{selectedSubject.title}<br /><em>{qualification} revision.</em></h1><p>{selectedSubject.intro}</p></div><div className="course-head-mark"><span>{selectedSubject.glyph}</span><small>{selectedSubject.group.toUpperCase()}</small></div></section>
           <div className="course-meta-row">{legacySelectionPending && <p className="fine-print">This saved course predates variant-safe tracking. Select the exact course variant and any route/tier before continuing so older progress is not assigned to the wrong course.</p>}<div className="course-meta-tags"><span>{qualification}</span><span>{selectedBoard.name}</span>{track !== 'Standard' && <span>{track}</span>}</div><button className={`bookmark-course-button ${currentSavedCourse?.bookmarked ? 'is-bookmarked' : ''}`} onClick={toggleCurrentCourseBookmark} aria-pressed={Boolean(currentSavedCourse?.bookmarked)}><Star size={15} fill={currentSavedCourse?.bookmarked ? 'currentColor' : 'none'} />{currentSavedCourse?.bookmarked ? 'Bookmarked' : 'Bookmark course'}</button>{selectContext()}</div>
           <div className="course-tabs"><button className={courseTab === 'overview' ? 'active' : ''} onClick={() => setCourseTab('overview')}>Course map</button><button className={courseTab === 'lesson' ? 'active' : ''} onClick={() => setCourseTab('lesson')}>Smart lesson</button><button className={courseTab === 'resources' ? 'active' : ''} onClick={() => setCourseTab('resources')}>Board resources</button></div>
-          <div className="course-direct-mock"><button className="text-button" onClick={createMock}><FileQuestion size={15} /> Build a {selectedSubject.title} mock test · 10 questions + answer guide <ArrowRight size={14} /></button></div>
-          {courseTab === 'overview' && <div className="course-layout"><section className="topic-panel"><div className="panel-top"><span className="eyebrow">COURSE MAP</span><span className="unit-count">{courseBankLoading ? 'Loading course bank…' : `${topics.length} topics`}</span></div><div className="topic-list">{topics.map((item, index) => <button key={item} className={`topic-row ${topic === item ? 'selected' : ''}`} onClick={() => { setTopic(item); setCourseTab('lesson'); }}><span className="topic-index">{String(index + 1).padStart(2, '0')}</span><span><strong>{item}</strong><small>{getTopicInventory(item).cards} flashcards · {getTopicInventory(item).questions} questions loaded</small>{getTopicInventory(item).subtopics.length > 0 && <small className="topic-subtopic-counts">{getTopicInventory(item).subtopics.map((subtopic) => `${subtopic.name}: ${subtopic.cards} cards / ${subtopic.questions} questions`).join(' · ')}</small>}</span><ArrowRight size={16} /></button>)}</div><p className="course-honesty">Counts show built-in material currently loaded for each topic; small counts mean the built-in starter bank is thin, not that the syllabus is short. Use Puter to create extra practice; generated items are separate. The current target is at least 50 flashcards + 54 questions for each topic in every verified board/qualification course. Each course bank must be researched and counted separately; counts above show only material actually loaded here. Use your board’s links to check the exact course.</p></section><aside className="course-side"><div className="panel source-panel"><span className="eyebrow">YOUR EXAM BOARD</span><h3>{selectedBoard.name}</h3><p>{selectedBoard.note}</p>{boardResourceButtons()}</div><div className="panel quick-actions"><span className="eyebrow">PRACTISE THIS COURSE</span><button onClick={() => go('flashcards')}><LibraryBig size={17} /> Review flashcards <ArrowRight size={15} /></button><button onClick={() => { startQuiz(); go('quiz'); }}><FileQuestion size={17} /> Take a quick quiz <ArrowRight size={15} /></button><button onClick={() => go('coursework')}><Target size={17} /> Coursework & projects <ArrowRight size={15} /></button></div></aside></div>}
+          <div className="course-direct-mock"><button className="button generation-button" onClick={() => go('mocks')} disabled={!selectedCoursePack}><FileQuestion size={16} /> Create an AI mock exam · 10 questions <ArrowRight size={14} /></button></div>
+          {selectedCourseBank?.status === 'partial' && <p className="course-honesty" role="status">Partial revision bank: {selectedCourseBank.topics.length} of {selectedCoursePack?.topics.length || selectedCourseBank.topics.length} verified roster topics have cached material. All roster topics remain visible, including topics with zero built-in items.</p>}{!selectedCoursePack && <p className="course-honesty" role="status">There is no verified course-map entry for this qualification, board and subject combination. Select an available course from the audited roster; Cambridge remains excluded until topic mapping is verified.</p>}{!courseBankLoading && selectedCoursePack && !selectedCourseBank && <p className="course-honesty" role="status">No built-in cache bank is currently available for this exact course. The verified course topic map remains visible; use AI-generated practice as a supplemental, unverified study aid.</p>}
+          {courseTab === 'overview' && <div className="course-layout"><section className="topic-panel"><div className="panel-top"><span className="eyebrow">COURSE MAP</span><span className="unit-count">{courseBankLoading ? 'Loading course bank…' : `${topics.length} topics`}</span></div><div className="topic-list">{topics.map((item, index) => <button key={item} className={`topic-row ${topic === item ? 'selected' : ''}`} onClick={() => { setTopic(item); setCourseTab('lesson'); }}><span className="topic-index">{String(index + 1).padStart(2, '0')}</span><span><strong>{item}</strong><small>{getTopicInventory(item).cards} flashcards · {getTopicInventory(item).questions} questions loaded</small>{getTopicInventory(item).subtopics.length > 0 && <small className="topic-subtopic-counts">Released-item labels (not a complete syllabus subtopic list): {getTopicInventory(item).subtopics.map((subtopic) => `${subtopic.name}: ${subtopic.cards} cards / ${subtopic.questions} questions`).join(' · ')}</small>}</span><ArrowRight size={16} /></button>)}</div><p className="course-honesty">Counts show only built-in material currently released. Course topic names follow the verified roster; item labels are not a verified or complete subtopic map. AI focus suggestions are not official syllabus mappings. AI-generated practice is supplemental and may be inaccurate, so check the current specification for your exact course. Cambridge remains excluded until its topic mappings are verified.</p></section><aside className="course-side"><div className="panel source-panel"><span className="eyebrow">YOUR EXAM BOARD</span><h3>{selectedBoard.name}</h3><p>{selectedBoard.note}</p>{boardResourceButtons()}</div><div className="panel quick-actions"><span className="eyebrow">PRACTISE THIS COURSE</span><button onClick={() => go('flashcards')}><LibraryBig size={17} /> Review flashcards <ArrowRight size={15} /></button><button onClick={() => { startQuiz(); go('quiz'); }}><FileQuestion size={17} /> Take a quick quiz <ArrowRight size={15} /></button><button onClick={() => go('coursework')}><Target size={17} /> Coursework & projects <ArrowRight size={15} /></button></div></aside></div>}
           {courseTab === 'lesson' && <section className="lesson-panel"><div className="lesson-main"><div className="eyebrow">LESSON STARTER <span className="lesson-ai-label">REVIEW THE SPECIFICATION</span></div><h2>{lesson?.title || topic}</h2><p className="lesson-summary">{lesson?.summary || `Use this topic page to build a clear explanation of ${topic.toLowerCase()} in ${selectedSubject.title}. Add the exact learning objective from your current ${selectedBoard.name} specification, then ask the study assistant to explain it step by step.`}</p><div className="lesson-step-list">{(lesson?.steps || ['Write the specific idea or process you need to learn.', 'Define key terms before using them in an explanation.', 'Use one worked example or piece of evidence.', 'Close the notes and retrieve the idea from memory.']).map((step, index) => <div key={step} className="lesson-step"><span>{String(index + 1).padStart(2, '0')}</span><p>{step}</p></div>)}</div><div className="lesson-check"><div><span className="eyebrow">QUICK CHECK</span><p>{lesson?.checkpoint || `In your own words, explain one important idea in ${topic.toLowerCase()}. What evidence or example supports it?`}</p></div><button className="button button-dark" onClick={() => { setAiQuestion(`Give me a hint for this checkpoint: ${lesson?.checkpoint || topic}`); go('ai'); }}>Get a hint <Sparkles size={15} /></button></div><p className="source-note">{lesson?.sourceNote || 'Course topic starter; enrich this page with your exact objective and verify board-specific detail.'}</p><button className={`button ${lessonCompleted ? 'button-lilac' : 'button-dark'} lesson-completion-button`} onClick={() => updateProgress({ completedLessons: lessonCompleted ? progress.completedLessons.filter((item) => item !== lessonProgressKey) : [...progress.completedLessons, lessonProgressKey] })}>{lessonCompleted ? <><CheckCircle2 size={16} /> Lesson completed</> : <>Mark lesson complete <Check size={15} /></>}</button></div><aside className="lesson-aside"><div className="lesson-aside-top"><Sparkles /><span>MAKE IT CLICK</span></div><h3>Need a different explanation?</h3><p>Ask Puter to explain this topic at your level. AI answers can be wrong, so check the course source.</p><button className="button button-lilac" onClick={() => { setAiQuestion(`Teach me ${topic} in ${selectedSubject.title}. Start with the core idea, one worked example, and three retrieval questions.`); go('ai'); }}>Explain with AI <ArrowRight size={15} /></button><div className="lesson-aside-divider" /><button className="text-button" onClick={() => go('flashcards')}>Try flashcards <ArrowRight size={15} /></button></aside></section>}
           {courseTab === 'resources' && <section className="resource-page"><div className="panel resource-main"><span className="eyebrow">OFFICIAL SOURCE</span><h2>Start with the specification.</h2><p>{selectedBoard.note} Match the subject name, qualification code, tier and teaching cohort shown by your teacher.</p>{boardResourceButtons()}<div className="resource-caution"><ShieldCheck /><p>Some recent papers, examiner materials or mark schemes are restricted to registered centres. TMP Study links to official sources; it does not host or reproduce exam-board papers.</p></div></div><div className="resource-main"><span className="eyebrow">MORE OFFICIAL ROUTES</span><div className="resource-board-stack">{BOARDS.map((board) => <div key={board.id}><span>{board.name}</span><a href={board.papersUrl} target="_blank" rel="noreferrer">Past papers <ArrowUpRight size={14} /></a><a href={board.specUrl} target="_blank" rel="noreferrer">Specifications <ArrowUpRight size={14} /></a></div>)}</div></div></section>}
         </>}
@@ -632,22 +700,44 @@ function App() {
         {tab === 'flashcards' && <>
           <section className="page-intro compact-intro"><div className="eyebrow">RETRIEVE · REPEAT · REMEMBER <span className="eyebrow-line" /></div><h1>Flip into<br /><em>focus.</em></h1><p>Say the answer first. Flip only when you’re ready. Mark how it felt to help shape your review.</p></section>
           <section className="study-context-strip"><div className="context-subject"><span className="context-glyph">{selectedSubject.glyph}</span><div><span className="eyebrow">TODAY’S DECK</span><strong>{selectedSubject.title}</strong></div></div>{selectContext()}<label className="topic-select-label"><span>Topic</span><select value={topic} onChange={(event) => { setTopic(event.target.value); setCardIndex(0); setFlipped(false); }} aria-label="Flashcard topic">{topics.map((item) => <option key={item}>{item}</option>)}</select></label></section>
+          {generationControls()}
           <section className="flashcard-stage">
-            <div className="flashcard-topline"><span>{activeCards.length ? `${String(Math.min(cardIndex + 1, activeCards.length)).padStart(2, '0')} / ${String(activeCards.length).padStart(2, '0')}` : 'READY WHEN YOU ARE'}</span><span>{storedDeckCompletion} reviewed in this deck</span>{activeCards.length > 0 && <button className="text-button" onClick={generateCards} disabled={aiBusy}><Sparkles size={14} /> {aiBusy ? 'Making cards…' : 'Create an AI deck'}</button>}<button className="text-button" onClick={() => { setCardIndex(0); setFlipped(false); }}>Restart <RotateCcw size={14} /></button></div>
+            <div className="flashcard-topline"><span>{activeCards.length ? `${String(Math.min(cardIndex + 1, activeCards.length)).padStart(2, '0')} / ${String(activeCards.length).padStart(2, '0')}` : 'READY WHEN YOU ARE'}</span><span>{storedDeckCompletion} reviewed in this deck</span><button className="button generation-button" onClick={generateCards} disabled={aiBusy || !selectedCoursePack}><Sparkles size={15} /> {aiBusy ? 'Making cards…' : 'Generate 16 flashcards'}</button><button className="button generation-button secondary-generation" onClick={() => generateMockExam(recentlyReviewedCards)} disabled={aiBusy || !selectedCoursePack || recentlyReviewedCards.length < 3} title={recentlyReviewedCards.length < 3 ? 'Review at least 3 cards before making this test' : 'Build a ten-question AI quiz from the cards reviewed in this session'}><FileQuestion size={15} /> Test revised cards · 10 Q</button><button className="text-button" onClick={() => { setCardIndex(0); setFlipped(false); }}>Restart <RotateCcw size={14} /></button></div>
             {currentCard ? <>
               <button className={`flashcard ${flipped ? 'is-flipped' : ''}`} onClick={() => setFlipped((value) => !value)} aria-label={flipped ? 'Show question' : 'Flip card to reveal answer'}>
                 <span className="flashcard-corner">TMP / STUDY</span><span className="flashcard-chip">{currentCard.topic || topic}{currentCard.tag && <i>· {currentCard.tag}</i>}</span><span className="flashcard-text">{flipped ? currentCard.back : currentCard.front}</span><span className="flip-hint">{flipped ? 'TAP TO SEE QUESTION' : 'TAP OR PRESS SPACE TO FLIP'} <ArrowDown size={15} /></span>
               </button>
               <div className="flashcard-controls"><button className="round-control" onClick={previousCard} aria-label="Previous card"><ArrowLeft /></button>{flipped ? <div className="rating-group"><span>How well did you know it?</span><div><button className="rating-again" onClick={() => reviewCard('again')}><span>Again</span><small>A</small></button><button className="rating-good" onClick={() => reviewCard('good')}><span>Got it</span><small>G</small></button><button className="rating-easy" onClick={() => reviewCard('easy')}><span>Easy</span><small>E</small></button></div></div> : <button className="button button-dark reveal-button" onClick={() => setFlipped(true)}>Reveal answer <ArrowDown size={15} /></button>}<button className="round-control" onClick={nextCard} aria-label="Next card"><ArrowRight /></button></div>
-            </> : <div className="empty-state flash-empty"><span className="empty-illustration"><LibraryBig /></span><h3>This deck is ready to be made.</h3><p>Ask Puter to create an original deck for <b>{selectedSubject.title}</b> · {topic}. Generated cards are study aids, so check them against your official specification.</p><button className="button button-dark" onClick={generateCards} disabled={aiBusy}>{aiBusy ? 'Making your cards…' : <><Sparkles size={16} /> Create flashcards with Puter</>}</button><button className="text-button" onClick={() => go('course')}>Open course map <ArrowRight size={14} /></button></div>}
+            </> : <div className="empty-state flash-empty"><span className="empty-illustration"><LibraryBig /></span><h3>This deck is ready to be made.</h3><p>Ask Puter to create an original deck for <b>{selectedSubject.title}</b> · {topic}. Generated cards are study aids, so check them against your official specification.</p><button className="button generation-button" onClick={generateCards} disabled={aiBusy || !selectedCoursePack}>{aiBusy ? 'Making your cards…' : <><Sparkles size={16} /> Generate 16 flashcards with Puter</>}</button><button className="text-button" onClick={() => go('course')}>Open course map <ArrowRight size={14} /></button></div>}
           </section><p className="keyboard-note"><Command size={14} /> Space to flip <span>·</span> ← → to move <span>·</span> A / G / E to review</p>
         </>}
 
         {tab === 'quiz' && <>
           <section className="page-intro compact-intro"><div className="eyebrow">LOW-STAKES PRACTICE <span className="eyebrow-line" /></div><h1>Check what<br /><em>stuck.</em></h1><p>Quick retrieval practice with a useful explanation after every answer.</p></section>
-          <section className="quiz-context panel">{selectContext()}<div className="quiz-topic"><span>Topic focus</span><select value={topic} onChange={(event) => setTopic(event.target.value)}>{topics.map((item) => <option key={item}>{item}</option>)}</select></div><button className="button button-lilac" onClick={generateQuiz} disabled={aiBusy}><Sparkles size={16} /> {aiBusy ? 'Building a quiz…' : 'Create new AI quiz'}</button></section>
-          {!activeQuiz.length ? <div className="empty-state quiz-empty"><FileQuestion /><h3>Choose a subject and make a fresh quiz.</h3><p>Built-in starter questions are available for core subjects; Puter can draft an original quiz for other topics.</p><button className="button button-dark" onClick={generateQuiz} disabled={aiBusy}>Create a quiz <Sparkles size={15} /></button></div> : quizDone ? <section className="quiz-result panel"><span className="eyebrow">SESSION COMPLETE</span><div className="result-score">{quizScore}<span> / {activeQuiz.length}</span></div><h2>{quizScore === activeQuiz.length ? 'A clean sweep.' : 'Good practice.'}</h2><p>Every answer is information. Review what felt uncertain, then have another go later.</p><button className="button button-dark" onClick={() => startQuiz(activeQuiz)}><RotateCcw size={15} /> Try again</button><button className="text-button" onClick={() => go('flashcards')}>Review flashcards <ArrowRight size={14} /></button></section> : <section className="quiz-card panel"><div className="quiz-progress-top"><span className="eyebrow">QUESTION {String(quizIndex + 1).padStart(2, '0')} <span>OF {String(activeQuiz.length).padStart(2, '0')}</span></span><div className="quiz-progress-track"><i style={{ width: `${((quizIndex + 1) / activeQuiz.length) * 100}%` }} /></div></div><span className="topic-chip">{currentQuestion.topic || topic}</span><h2>{currentQuestion.question}</h2><div className="answer-options">{currentQuestion.options.map((option, index) => <button key={`${currentQuestion.id}-${index}`} onClick={() => quizChoice === null && setQuizChoice(index)} className={`answer-option ${quizChoice === index ? (index === currentQuestion.answerIndex ? 'correct' : 'incorrect') : ''} ${quizChoice !== null && index === currentQuestion.answerIndex ? 'show-correct' : ''}`}><span>{String.fromCharCode(65 + index)}</span>{option}{quizChoice !== null && index === currentQuestion.answerIndex && <Check size={17} />}</button>)}</div>{quizChoice !== null && <div className={`quiz-explanation ${quizChoice === currentQuestion.answerIndex ? 'is-correct' : 'is-wrong'}`}><strong>{quizChoice === currentQuestion.answerIndex ? 'That’s right.' : 'Not quite — here’s why.'}</strong><p>{currentQuestion.explanation}</p></div>}<div className="quiz-bottom"><span><ShieldCheck size={15} /> Original revision practice</span><button className="button button-dark" disabled={quizChoice === null} onClick={advanceQuiz}>{quizIndex + 1 === activeQuiz.length ? 'See results' : 'Next question'} <ArrowRight size={15} /></button></div></section>}
-          <p className="fine-print centered">Some built-in questions are original TMP Study practice. AI-generated questions are not official exam-board material and may need checking.</p>
+          <section className="quiz-context panel">{selectContext()}<div className="quiz-topic"><span>Topic focus</span><select value={topic} onChange={(event) => setTopic(event.target.value)}>{topics.map((item) => <option key={item}>{item}</option>)}</select></div><button className="button button-lilac" onClick={generateQuiz} disabled={aiBusy || !selectedCoursePack}><Sparkles size={16} /> {aiBusy ? 'Building a quiz…' : 'Create new AI quiz'}</button></section>
+          {generationControls()}
+          {!activeQuiz.length ? <div className="empty-state quiz-empty"><FileQuestion /><h3>Choose a subject and make a fresh quiz.</h3><p>Built-in starter questions are available for core subjects; Puter can draft an original ten-question quiz for your selected course and focus.</p><button className="button button-dark" onClick={generateQuiz} disabled={aiBusy || !selectedCoursePack}>Create a quiz <Sparkles size={15} /></button></div> : quizDone ? <section className="quiz-result panel"><span className="eyebrow">SESSION COMPLETE</span><div className="result-score">{quizScore}<span> / {activeQuiz.length}</span></div><h2>{quizScore === activeQuiz.length ? 'A clean sweep.' : 'Good practice.'}</h2><p>Every answer is information. Review what felt uncertain, then have another go later.</p><button className="button button-dark" onClick={() => startQuiz(activeQuiz)}><RotateCcw size={15} /> Try again</button><button className="text-button" onClick={() => go('flashcards')}>Review flashcards <ArrowRight size={14} /></button></section> : <section className="quiz-card panel"><div className="quiz-progress-top"><span className="eyebrow">QUESTION {String(quizIndex + 1).padStart(2, '0')} <span>OF {String(activeQuiz.length).padStart(2, '0')}</span></span><div className="quiz-progress-track"><i style={{ width: `${((quizIndex + 1) / activeQuiz.length) * 100}%` }} /></div></div><span className="topic-chip">{currentQuestion.topic || topic}</span><h2>{currentQuestion.question}</h2><div className="answer-options">{currentQuestion.options.map((option, index) => <button key={`${currentQuestion.id}-${index}`} onClick={() => quizChoice === null && setQuizChoice(index)} aria-pressed={quizChoice === index} className={`answer-option ${quizChoice === index ? (index === currentQuestion.answerIndex ? 'correct' : 'incorrect') : ''} ${quizChoice !== null && index === currentQuestion.answerIndex ? 'show-correct' : ''}`}><span>{String.fromCharCode(65 + index)}</span>{option}{quizChoice !== null && index === currentQuestion.answerIndex && <Check size={17} />}</button>)}</div>{quizChoice !== null && <div role="status" aria-live="polite" className={`quiz-explanation ${quizChoice === currentQuestion.answerIndex ? 'is-correct' : 'is-wrong'}`}><strong>{quizChoice === currentQuestion.answerIndex ? 'That’s right.' : 'Not quite — here’s why.'}</strong><p>{currentQuestion.explanation}</p></div>}<div className="quiz-bottom"><span><ShieldCheck size={15} /> Original revision practice</span><button className="button button-dark" disabled={quizChoice === null} onClick={advanceQuiz}>{quizIndex + 1 === activeQuiz.length ? 'See results' : 'Next question'} <ArrowRight size={15} /></button></div></section>}
+          <p className="fine-print centered">Quick quizzes and mocks are original TMP Study practice. AI-generated questions are not official exam-board material and may need checking.</p>
+        </>}
+
+        {tab === 'mocks' && <>
+          <section className="page-intro"><div className="eyebrow">AI PRACTICE · ANSWER · SUBMIT <span className="eyebrow-line" /></div><h1>Mock exams,<br /><em>your way.</em></h1><p>Choose your exact course and topic, ask Puter to create ten original questions, then answer all ten and submit for marking. Answers and explanations stay hidden until you submit.</p></section>
+          {!activeMockExam ? <>
+            <section className="mock-builder panel"><div className="panel-top"><div><span className="eyebrow">BUILD A MOCK EXAM</span><small className="library-caption">A fresh, non-official ten-question practice test for the selected course.</small></div><span className="mock-count">10 QUESTIONS</span></div>{selectContext()}<label className="topic-select-label mock-topic-select"><span>Course topic</span><select value={topic} onChange={(event) => setTopic(event.target.value)}>{topics.map((item) => <option key={item}>{item}</option>)}</select></label></section>
+            {generationControls()}
+            <button className="button generation-button mock-generate-button" onClick={() => generateMockExam()} disabled={aiBusy || !selectedCoursePack}><Sparkles size={17} /> {aiBusy ? 'Creating your mock…' : 'Generate 10-question mock with AI'} <ArrowRight size={16} /></button>
+            <p className="fine-print">Puter creates original multiple-choice questions using your selected course, focus areas and optional notes. It is a study aid, not an exam-board paper.</p>
+          </> : <>
+            <section className="mock-session-head panel"><div><span className="eyebrow">{activeMockExam.source === 'reviewed-cards' ? 'FROM YOUR REVIEWED FLASHCARDS' : 'YOUR AI MOCK EXAM'}</span><h2>{selectedSubject.title} · {topic}</h2><p>{activeMockExam.submitted ? 'Marked. Correct answers and explanations are now shown below.' : 'Choose one answer for each question. Your score and explanations appear after submission.'}</p></div><div className="mock-session-actions"><span>{activeMockExam.submitted ? `${activeMockExam.answers.filter((answer, index) => answer === activeMockExam.questions[index].answerIndex).length} / 10` : `${activeMockExam.answers.filter((answer) => answer !== null).length} / 10 answered`}</span><button className="button secondary-generation" onClick={() => setMockExam(null)}>Create another</button></div></section>
+            <div className="mock-question-list">{activeMockExam.questions.map((question, questionIndex) => <section className="mock-question panel" key={question.id}><div className="mock-question-heading"><span className="eyebrow">QUESTION {String(questionIndex + 1).padStart(2, '0')}</span><span className="topic-chip">{question.topic || topic}</span></div><h2>{question.question}</h2><div className="answer-options">{question.options.map((option, optionIndex) => {
+              const chosen = activeMockExam.answers[questionIndex] === optionIndex;
+              const isCorrect = question.answerIndex === optionIndex;
+              const resultClass = activeMockExam.submitted ? (isCorrect ? 'show-correct' : chosen ? 'incorrect' : '') : chosen ? 'mock-selected' : '';
+              return <button type="button" key={`${question.id}-${optionIndex}`} disabled={activeMockExam.submitted} aria-pressed={chosen} className={`answer-option ${resultClass}`} onClick={() => setMockExam((previous) => previous ? { ...previous, answers: previous.answers.map((answer, index) => index === questionIndex ? optionIndex : answer) } : previous)}><span>{String.fromCharCode(65 + optionIndex)}</span>{option}{activeMockExam.submitted && isCorrect && <Check size={17} />}</button>;
+            })}</div>{activeMockExam.submitted && <div className="quiz-explanation is-correct"><strong>{activeMockExam.answers[questionIndex] === question.answerIndex ? 'Correct.' : `Correct answer: ${String.fromCharCode(65 + question.answerIndex)}.`}</strong><p>{question.explanation}</p></div>}</section>)}</div>
+            {!activeMockExam.submitted && <button className="button generation-button mock-submit-button" onClick={submitMockExam} disabled={activeMockExam.answers.some((answer) => answer === null)}><CheckCircle2 size={17} /> Submit all 10 answers for marking</button>}
+            {activeMockExam.submitted && <section className="mock-result panel"><span className="eyebrow">MARKED RESULT</span><h2>{activeMockExam.answers.filter((answer, index) => answer === activeMockExam.questions[index].answerIndex).length} / 10</h2><p>Your answers were marked against the generated answer key. Review each explanation above and check the facts against your official course source.</p><button className="button button-dark" onClick={() => setMockExam(null)}>Build another mock <RotateCcw size={15} /></button></section>}
+          </>}
         </>}
 
         {tab === 'coursework' && <>
@@ -658,7 +748,8 @@ function App() {
         {tab === 'ai' && <>
           <section className="page-intro ai-intro"><div className="eyebrow">PUTER-POWERED · YOU’RE IN CONTROL <span className="eyebrow-line" /></div><h1>Let’s make it<br /><em>make sense.</em></h1><p>Your study companion can explain a topic, give you a fresh angle, or generate original practice. AI can be wrong—always check exam-specific details.</p></section>
           <div className="ai-context-card">{selectContext()}<div className="ai-current-topic"><span>Current topic</span><select value={topic} onChange={(event) => setTopic(event.target.value)}>{topics.map((item) => <option key={item}>{item}</option>)}</select></div></div>
-          <section className="ai-workspace"><div className="ai-prompt-column"><span className="eyebrow">TRY A PROMPT</span><button onClick={() => askAssistant(`Explain ${topic} in ${selectedSubject.title} in simple steps, then ask me three retrieval questions.`)}><span className="prompt-icon"><Brain /></span><span><b>Explain a tricky topic</b><small>One clear explanation, three recall questions.</small></span><ArrowRight size={16} /></button><button onClick={() => { generateCards(); }}><span className="prompt-icon"><Layers3 /></span><span><b>Make a flashcard deck</b><small>Fresh cards for {topic.toLowerCase()}.</small></span><ArrowRight size={16} /></button><button onClick={() => createMock()}><span className="prompt-icon"><FileQuestion /></span><span><b>Build a full mock test</b><small>10 original questions, marks and worked answers.</small></span><ArrowRight size={16} /></button><div className="ai-safety-note"><ShieldCheck size={17} /><p>Your question is sent to Puter to generate a response. Don’t enter personal details. Generated work is a study aid, not verified board content.</p></div></div><div className="ai-chat-column"><div className="chat-header"><span className="ai-avatar"><Sparkles size={17} /></span><div><b>TMP Study assistant</b><small>Powered by Puter AI · optional</small></div><span className="online-light" /></div><div className="chat-body">{aiOutput?.scopeKey === studyContextKey ? <div className="assistant-response"><div className="response-toolbar"><span className="response-label">STUDY RESPONSE · AI GENERATED</span><button className="response-copy" type="button" onClick={copyAssistantResponse}><Copy size={13} /> Copy</button></div><Suspense fallback={<p className="response-text">Formatting your study response…</p>}><AssistantMarkdown text={aiOutput.text} /></Suspense><p className="response-footnote">Check facts and course-specific rules against your current official specification.</p></div> : <div className="chat-empty"><span className="chat-empty-mark"><Sparkles /></span><h3>What are you working on?</h3><p>Ask for an explanation, a revision plan or an original practice question. Your selected course is attached to each request.</p><div className="suggested-prompts"><button onClick={() => askAssistant(`Explain ${topic} in ${selectedSubject.title} step by step, with one worked example and a quick recall check.`)}>Explain this topic</button><button onClick={() => askAssistant(`Give me a 15-minute revision plan for ${topic} in ${selectedSubject.title}, then ask me three recall questions.`)}>Make a revision plan</button></div></div>}{aiBusy && <div className="typing-indicator"><i /><i /><i /><span>Putting together your study response…</span></div>}</div><div className="chat-composer"><textarea value={aiQuestion} onChange={(event) => setAiQuestion(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); askAssistant(); } }} placeholder="Ask about a topic, method, or revision plan…" rows={3} aria-label="Ask the study assistant" /><div><span>Enter to send · Shift + Enter for a new line</span><button className="send-button" onClick={() => askAssistant()} disabled={aiBusy || !aiQuestion.trim()} aria-label="Send question"><ArrowUpRight size={19} /></button></div></div></div></section>
+          {generationControls()}
+          <section className="ai-workspace"><div className="ai-prompt-column"><span className="eyebrow">TRY A PROMPT</span><button onClick={() => askAssistant(`Explain ${topic} in ${selectedSubject.title} in simple steps, then ask me three retrieval questions.`)}><span className="prompt-icon"><Brain /></span><span><b>Explain a tricky topic</b><small>One clear explanation, three recall questions.</small></span><ArrowRight size={16} /></button><button className="ai-prompt-generate" onClick={generateCards} disabled={aiBusy || !selectedCoursePack}><span className="prompt-icon"><Layers3 /></span><span><b>Generate 16 flashcards</b><small>Use your selected course, focus and notes.</small></span><ArrowRight size={16} /></button><button className="ai-prompt-generate" onClick={() => go('mocks')} disabled={!selectedCoursePack}><span className="prompt-icon"><FileQuestion /></span><span><b>Create a mock exam</b><small>Generate 10 questions, answer and submit for marking.</small></span><ArrowRight size={16} /></button><div className="ai-safety-note"><ShieldCheck size={17} /><p>Your question is sent to Puter to generate a response. Don’t enter personal details. Generated work is a study aid, not verified board content.</p></div></div><div className="ai-chat-column"><div className="chat-header"><span className="ai-avatar"><Sparkles size={17} /></span><div><b>TMP Study assistant</b><small>Powered by Puter AI · optional</small></div><span className="online-light" /></div><div className="chat-body">{aiOutput?.scopeKey === studyContextKey ? <div className="assistant-response"><div className="response-toolbar"><span className="response-label">STUDY RESPONSE · AI GENERATED</span><button className="response-copy" type="button" onClick={copyAssistantResponse}><Copy size={13} /> Copy</button></div><Suspense fallback={<p className="response-text">Formatting your study response…</p>}><AssistantMarkdown text={aiOutput.text} /></Suspense><p className="response-footnote">Check facts and course-specific rules against your current official specification.</p></div> : <div className="chat-empty"><span className="chat-empty-mark"><Sparkles /></span><h3>What are you working on?</h3><p>Ask for an explanation, a revision plan or an original practice question. Your selected course is attached to each request.</p><div className="suggested-prompts"><button onClick={() => askAssistant(`Explain ${topic} in ${selectedSubject.title} step by step, with one worked example and a quick recall check.`)}>Explain this topic</button><button onClick={() => askAssistant(`Give me a 15-minute revision plan for ${topic} in ${selectedSubject.title}, then ask me three recall questions.`)}>Make a revision plan</button></div></div>}{aiBusy && <div className="typing-indicator"><i /><i /><i /><span>Putting together your study response…</span></div>}</div><div className="chat-composer"><textarea value={aiQuestion} onChange={(event) => setAiQuestion(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); askAssistant(); } }} placeholder="Ask about a topic, method, or revision plan…" rows={3} aria-label="Ask the study assistant" /><div><span>Enter to send · Shift + Enter for a new line</span><button className="send-button" onClick={() => askAssistant()} disabled={aiBusy || !aiQuestion.trim()} aria-label="Send question"><ArrowUpRight size={19} /></button></div></div></div></section>
         </>}
 
         {tab === 'account' && <>

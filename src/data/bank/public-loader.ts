@@ -5,7 +5,7 @@ import { COURSE_PACKS } from '../course-roster';
 export type BankIndexEntry = CourseIdentity & {
   key: string;
   file: string;
-  status: 'validated';
+  status: 'validated' | 'partial';
 };
 
 type BankIndex = { version: 2; banks: BankIndexEntry[] };
@@ -13,7 +13,7 @@ type BankIndex = { version: 2; banks: BankIndexEntry[] };
 export type PublicCourseBank = CourseIdentity & {
   version: 2;
   key: string;
-  status: 'validated';
+  status: 'validated' | 'partial';
   courseName: string;
   courseCode: string;
   officialSpecUrl: string;
@@ -27,8 +27,12 @@ const CONTENT_ROOT = `${import.meta.env.BASE_URL}content-banks/`;
 let indexRequest: Promise<BankIndex | null> | undefined;
 const packRequests = new Map<string, Promise<PublicCourseBank | null>>();
 
-function isValidatedPack(pack: PublicCourseBank, roster: (typeof COURSE_PACKS)[number]): boolean {
-  if (pack.topics.length !== roster.topics.length || pack.topics.some((topic, index) => topic !== roster.topics[index])) return false;
+function isValidPack(pack: PublicCourseBank, roster: (typeof COURSE_PACKS)[number]): boolean {
+  if (!pack.topics.length) return false;
+  const topicOrder = new Map(roster.topics.map((topic, index) => [topic, index]));
+  if (pack.topics.some((topic) => !topicOrder.has(topic))) return false;
+  if (pack.topics.some((topic, index) => index > 0 && topicOrder.get(topic)! <= topicOrder.get(pack.topics[index - 1])!)) return false;
+  if (pack.status === 'validated' && (pack.topics.length !== roster.topics.length || pack.topics.some((topic, index) => topic !== roster.topics[index]))) return false;
   if (!pack.sources.length || pack.sources.some((source) => !source.title?.trim() || !/^https:\/\//i.test(source.url))) return false;
   const topicSet = new Set(pack.topics);
   const cardCounts = new Map<string, number>(pack.topics.map((topic) => [topic, 0]));
@@ -44,7 +48,9 @@ function isValidatedPack(pack: PublicCourseBank, roster: (typeof COURSE_PACKS)[n
       || !question.explanation?.trim()) return false;
     questionCounts.set(question.topic, (questionCounts.get(question.topic) || 0) + 1);
   }
-  return pack.topics.every((topic) => cardCounts.get(topic) === 50 && questionCounts.get(topic) === 54);
+  return pack.topics.every((topic) => pack.status === 'validated'
+    ? cardCounts.get(topic) === 50 && questionCounts.get(topic) === 54
+    : (cardCounts.get(topic)! > 0 || questionCounts.get(topic)! > 0));
 }
 
 async function fetchBankIndex(): Promise<BankIndex | null> {
@@ -68,16 +74,16 @@ export function loadCourseBank(identity: CourseIdentity): Promise<PublicCourseBa
 
   const request = (async () => {
     const index = await fetchBankIndex();
-    const entry = index?.banks.find((bank) => bank.key === key && bank.status === 'validated' && sameCourseIdentity(bank, identity));
+    const entry = index?.banks.find((bank) => bank.key === key && (bank.status === 'validated' || bank.status === 'partial') && sameCourseIdentity(bank, identity));
     const roster = COURSE_PACKS.find((pack) => pack.key === key && sameCourseIdentity(pack, identity));
     if (!roster) return null;
     if (!entry || !/^[a-z0-9-]+\.json$/i.test(entry.file)) return null;
     const response = await fetch(`${CONTENT_ROOT}${entry.file}`, { cache: 'force-cache' });
     if (!response.ok) return null;
     const pack = await response.json() as PublicCourseBank;
-    if (pack.version !== 2 || pack.status !== 'validated' || pack.key !== key || !sameCourseIdentity(pack, identity)) return null;
+    if (pack.version !== 2 || pack.status !== entry.status || pack.key !== key || !sameCourseIdentity(pack, identity)) return null;
     if (!Array.isArray(pack.flashcards) || !Array.isArray(pack.questions) || !Array.isArray(pack.topics) || !Array.isArray(pack.sources)) return null;
-    if (!isValidatedPack(pack, roster)) return null;
+    if (!isValidPack(pack, roster)) return null;
     return pack;
   })().catch(() => null);
 

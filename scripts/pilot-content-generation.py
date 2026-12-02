@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import csv
 import json
+import os
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 
@@ -16,8 +17,12 @@ from openai import OpenAI
 
 ROOT = Path(__file__).resolve().parents[1]
 ROSTER_CSV = ROOT / "docs/course-track-topic-roster.csv"
-OUTPUT = ROOT / "docs/course-content-pilot.json"
-MODEL = "gpt-6.1-sol"
+OUTPUT = Path(os.environ.get("TMP_PILOT_OUTPUT", ROOT / "docs/course-content-pilot.json"))
+MODEL = os.environ.get("TMP_PILOT_MODEL", "gpt-6.1-sol")
+MODEL_RATES = {
+    "gpt-6.1-sol": (2.0, 10.0),
+    "gpt-6-luna": (0.1, 0.5),
+}
 MAX_COMPLETION_TOKENS = 512
 
 # One approved sample topic for each of the seven audited boards.
@@ -178,6 +183,9 @@ def main() -> None:
     errors.sort(key=lambda row: order[row["boardId"]])
     total_prompt = sum(r["usage"]["prompt_tokens"] for r in results)
     total_completion = sum(r["usage"]["completion_tokens"] for r in results)
+    if MODEL not in MODEL_RATES:
+        raise RuntimeError(f"No verified catalog pricing configured for {MODEL}; refusing to misstate pilot cost")
+    input_rate, output_rate = MODEL_RATES[MODEL]
     artifact = {
         "status": "pilot-not-published",
         "model": MODEL,
@@ -186,7 +194,8 @@ def main() -> None:
         "items": results,
         "failures": errors,
         "usage": {"prompt_tokens": total_prompt, "completion_tokens": total_completion,
-                  "estimated_usd_at_catalog_rates": round(total_prompt * 2 / 1_000_000 + total_completion * 10 / 1_000_000, 6)},
+                  "catalog_rates_usd_per_1m": {"input": input_rate, "output": output_rate},
+                  "estimated_usd_at_catalog_rates": round(total_prompt * input_rate / 1_000_000 + total_completion * output_rate / 1_000_000, 6)},
         "sourceNote": "Course URLs are reused from the existing audited roster and Scotland audit report. This sample is not an approved complete bank and is not indexed by the public bank loader.",
     }
     OUTPUT.write_text(json.dumps(artifact, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")

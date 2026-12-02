@@ -69,3 +69,61 @@ button,a,.panel,.subject-card,.action-card{transition:background-color .18s ease
 @media(max-width:850px){.ai-context-card{flex-wrap:wrap}.ai-context-card:before{flex-basis:100%;padding:0 0 2px}.ai-workspace{grid-template-columns:1fr}.ai-prompt-column{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}.ai-prompt-column>.eyebrow,.ai-safety-note{grid-column:1/-1}.ai-prompt-column>button{align-items:flex-start;flex-wrap:wrap}.ai-prompt-column>button>svg:last-child{display:none}}
 @media(max-width:620px){.ai-prompt-column{grid-template-columns:1fr}.ai-prompt-column>button{align-items:center;flex-wrap:nowrap}.ai-prompt-column>button>svg:last-child{display:block}.chat-body{padding:13px}.response-text{font-size:12px}.response-text h1{font-size:19px}.response-text h2{font-size:17px}.course-meta-row{flex-direction:column}.course-meta-tags{flex-wrap:wrap}.ai-context-card{align-items:stretch}.ai-context-card .context-controls{width:100%;flex-wrap:wrap}.ai-context-card .context-controls label{flex:1 1 120px}.ai-context-card .context-controls select{width:100%}.ai-current-topic{flex:1}.ai-current-topic select{width:100%}}
 @media(prefers-reduced-motion:reduce){button,a,.panel,.subject-card,.action-card{transition:none!important;scroll-behavior:auto!important}.typing-indicator i{animation:none}}
+
+
+/* High-visibility AI actions, focus fields, mock answers, and consistent theme contrast. */
+.generation-button{min-height:42px;padding:11px 15px;border:1px solid #6045a8;background:#6f53b8;color:#fff;box-shadow:0 4px 12px rgba(77,57,133,.2);font-weight:800;letter-spacing:.01em}
+.generation-button:hover:not(:disabled){background:#5d439f;box-shadow:0 8px 18px rgba(77,57,133,.26)}
+.generation-button:focus-visible,.mock-generate-button:focus-visible,.mock-submit-button:focus-visible{outline:3px solid #bbaaff;outline-offset:3px}
+.generation-button:disabled{opacity:.82}
+.button.generation-button.secondary-generation{background:#fffefa;color:#58438f;border:1px solid #9580d0;box-shadow:none}
+.button.generation-button.secondary-generation:hover:not(:disabled){background:#f0ebff;border-color:#765dbb}
+.mock-generate-button,.mock-submit-button{width:100%;min-height:50px;font-size:12px}
+.mock-builder{margin-bottom:14px}
+.mock-topic-select{margin-top:12px}
+.mock-question-list{display:flex;flex-direction:column;gap:12px;margin:14px 0}
+.mock-session-head{display:flex;align-items:center;justify-content:space-between;gap:18px}
+.mock-session-head h2{font-family:Manrope,sans-serif;font-size:21px;letter-spacing:-.04em;margin:9px 0 5px}
+.mock-session-head p,.mock-result p{font-size:10px;line-height:1.65;color:#77737b;margin:0}
+.mock-session-actions{display:flex;align-items:center;gap:9px;flex-wrap:wrap;justify-content:flex-end}
+.mock-session-actions>span,.mock-count{font-size:9px;font-weight:800;letter-spacing:.08em;color:#5a478e;background:#eee9ff;border-radius:20px;padding:8px 10px;white-space:nowrap}
+.mock-question{padding:19px}
+.mock-question-heading{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.mock-question h2{font-family:Manrope,sans-serif;font-size:17px;line-height:1.45;letter-spacing:-.025em;margin:12px 0}
+.answer-option.mock-selected{background:#eee9ff;border-color:#8d75da;color:#3b2c65}
+.mock-result{margin-top:14px;text-align:center}
+.mock-result h2{font-family:Manrope,sans-serif;font-size:46px;letter-spacing:-.06em;margin:12px 0 4px}
+.mock-result p{max-width:520px;margin:0 auto 12px}
+.course-meta-row>.fine-print{background:#fff8e8;color:#786644}
+.form-label textarea{width:100%;min-height:88px;padding:10px;border:1px solid #e6e2db;border-radius:9px;background:#fcfbf8;color:#3e3b43;font-size:10px;line-height:1.6;resize:vertical}
+.form-label textarea::placeholder{color:#8e8992}
+.ai-subtopic-options{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:12px 0;padding:12px;border:1px solid #e8e2f2;border-radius:12px;background:#f8f6ff}
+.ai-subtopic-options>.eyebrow{flex-basis:100%;font-size:8px;color:#675398}
+.ai-subtopic-options label{display:inline-flex;align-items:center;gap:6px;padding:7px 9px;border:1px solid #e1dbef;border-radius:9px;background:#fffefa;color:#51466f;font-size:10px;font-weight:600;cursor:pointer}
+.ai-subtopic-options input{accent-color:#6f53b8}
+.topic-subtopic-counts{line-height:1.55;overflow-wrap:anywhere}
+.response-copy{transition:background-color .18s ease,border-color .18s ease}
+
+:root[data-theme="dark"] .generation-button{background:#8269cf;border-color:#aa98ec;color:#fff;box-shadow:0 4px 15px rgba(0,0,0,.28)}
+:root[data-theme="dark"] .generation-button:hover:not(:disabled){background:#927bdd}
+:root[data-theme="dark"] .button.generation-button.secondary-generation{background:#342e43;border-color:#716195;color:#eee8ff}
+:root[data-theme="dark"] .button.generation-button.secondary-generation:hover:not(:disabled){background:#423a56;border-color:#9482c8}
+:root[data-theme="dark"] .mock-session-head p,:root[data-theme="dark"] .mock-result p{color:#c3bdca}
+:root[data-theme="dark"] .mock-session-actions>span,:root[data-theme="dark"] .mock-count{background:#3a344a;color:#e5dcff}
+:root[data-theme="dark"] .answer-option.mock-selected{background:#423a56;border-color:#9b86e4;color:#f3edff}
+:root[data-theme="dark"] .course-meta-row>.fine-print{background:#373228;border-color:#5b503b;color:#e2d2ac}
+:root[data-theme="dark"] .form-label textarea{background:#2a2831;border-color:#45424d;color:#f2eff6}
+:root[data-theme="dark"] .form-label textarea::placeholder,:root[data-theme="dark"] .form-label input::placeholder,:root[data-theme="dark"] .chat-composer textarea::placeholder{color:#aaa4b0}
+:root[data-theme="dark"] .ai-subtopic-options{background:#292632;border-color:#45404f}
+:root[data-theme="dark"] .ai-subtopic-options>.eyebrow{color:#d0c3ff}
+:root[data-theme="dark"] .ai-subtopic-options label{background:#33303b;border-color:#504b5b;color:#eeeaf2}
+:root[data-theme="dark"] .response-copy,:root[data-theme="dark"] .suggested-prompts button{background:#302c39;border-color:#4d465d;color:#e3daff}
+:root[data-theme="dark"] .response-copy:hover,:root[data-theme="dark"] .suggested-prompts button:hover{background:#3d3650;border-color:#756495}
+:root[data-theme="dark"] .mock-result{border-color:var(--line)}
+
+@media(max-width:720px){.mock-session-head{align-items:flex-start;flex-direction:column}.mock-session-actions{justify-content:flex-start}.flashcard-topline{flex-wrap:wrap}.flashcard-topline .generation-button{font-size:9px;padding:9px 10px}.flashcard-topline .text-button{margin-left:auto}}
+
+.button.secondary-generation{min-height:38px;padding:9px 12px;border:1px solid #9580d0;border-radius:10px;background:#fffefa;color:#58438f;font-size:10px;font-weight:800}
+.button.secondary-generation:hover:not(:disabled){background:#f0ebff;border-color:#765dbb}
+:root[data-theme="dark"] .button.secondary-generation{background:#342e43;border-color:#716195;color:#eee8ff}
+:root[data-theme="dark"] .button.secondary-generation:hover:not(:disabled){background:#423a56;border-color:#9482c8}
