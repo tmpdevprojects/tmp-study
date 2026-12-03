@@ -95,7 +95,7 @@ type PuterApi = {
 };
 declare global { interface Window { puter?: PuterApi } }
 
-const PUTER_MODEL = 'openai/gpt-5.4-nano';
+const PUTER_MODEL = 'baidu/ernie-5.5-flash-preview:free';
 let puterLoadPromise: Promise<PuterApi> | null = null;
 let progressCallback: ((text: string) => void) | null = null;
 export function setPuterProgressCallback(callback: ((text: string) => void) | null) { progressCallback = callback; }
