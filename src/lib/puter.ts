@@ -147,10 +147,32 @@ export function signOutPuterAccount(): Promise<void> {
 
 function extractText(reply: PuterReply | string): string {
   if (typeof reply === 'string') return reply;
+  const response = reply as PuterReply & { error?: unknown; success?: boolean };
+  if (response.error || response.success === false) {
+    throw new Error(puterErrorDetail(response.error) || 'Puter reported that the AI request failed.');
+  }
   const content = reply.message?.content;
   if (typeof content === 'string') return content;
   if (Array.isArray(content)) return content.map((part) => part.text || '').join('\n');
   return reply.text || 'The study assistant returned no text. Please try again.';
+}
+
+function puterErrorDetail(value: unknown, seen = new Set<object>()): string | null {
+  if (typeof value === 'string') return value.trim() && value.trim() !== '[object Object]' ? value.trim() : null;
+  if (value instanceof Error) return value.message.trim() || null;
+  if (!value || typeof value !== 'object' || seen.has(value)) return null;
+  seen.add(value);
+  const record = value as Record<string, unknown>;
+  for (const key of ['message', 'userMessage', 'description', 'detail', 'error_description', 'reason']) {
+    const detail = puterErrorDetail(record[key], seen);
+    if (detail) return detail;
+  }
+  for (const key of ['error', 'cause', 'data', 'details', 'response']) {
+    const detail = puterErrorDetail(record[key], seen);
+    if (detail) return detail;
+  }
+  const code = ['code', 'errorCode', 'status'].map((key) => record[key]).find((item) => typeof item === 'string' || typeof item === 'number');
+  return code === undefined ? null : `Puter returned error code ${code}.`;
 }
 
 export async function askPuter(prompt: string, maxTokens = 1800): Promise<string> {
@@ -162,8 +184,8 @@ export async function askPuter(prompt: string, maxTokens = 1800): Promise<string
     if (!text.trim()) throw new Error('Puter AI returned no text. Please try again.');
     return text;
   } catch (error) {
-    const detail = error instanceof Error ? error.message : String(error);
-    throw new Error(`Puter AI could not complete that request. Check your connection and Puter account, then retry. ${detail}`);
+    const detail = puterErrorDetail(error) || 'Puter returned an unstructured error. Check your connection, account sign-in and provider limits, then retry.';
+    throw new Error(`Puter AI could not complete that request. ${detail}`);
   } finally {
     progressCallback?.('');
   }
