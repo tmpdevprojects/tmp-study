@@ -95,6 +95,7 @@ type PuterApi = {
 };
 declare global { interface Window { puter?: PuterApi } }
 
+const PUTER_MODEL = 'openai/gpt-5.4-nano';
 let puterLoadPromise: Promise<PuterApi> | null = null;
 let progressCallback: ((text: string) => void) | null = null;
 export function setPuterProgressCallback(callback: ((text: string) => void) | null) { progressCallback = callback; }
@@ -180,7 +181,7 @@ export async function askPuter(prompt: string, maxTokens = 1800): Promise<string
     progressCallback?.('Connecting to Puter AI…');
     const client = await loadPuter();
     progressCallback?.('Generating with Puter AI…');
-    const text = extractText(await client.ai.chat(prompt, { temperature: 0.35, max_tokens: maxTokens }));
+    const text = extractText(await client.ai.chat(prompt, { model: PUTER_MODEL, temperature: 0.35, max_tokens: maxTokens }));
     if (!text.trim()) throw new Error('Puter AI returned no text. Please try again.');
     return text;
   } catch (error) {
