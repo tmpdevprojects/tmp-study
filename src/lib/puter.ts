@@ -1,3 +1,4 @@
+import { askLocal, useLocalAi } from './localAi';
 export type GeneratedQuestion = {
   question: string;
   options: string[];
@@ -95,7 +96,7 @@ type PuterApi = {
 };
 declare global { interface Window { puter?: PuterApi } }
 
-const PUTER_MODEL = 'baidu/ernie-5.5-flash-preview:free';
+const PUTER_MODEL = 'google/gemini-3.8-flash';
 let puterLoadPromise: Promise<PuterApi> | null = null;
 let progressCallback: ((text: string) => void) | null = null;
 export function setPuterProgressCallback(callback: ((text: string) => void) | null) { progressCallback = callback; }
@@ -177,6 +178,10 @@ function puterErrorDetail(value: unknown, seen = new Set<object>()): string | nu
 }
 
 export async function askPuter(prompt: string, maxTokens = 1800): Promise<string> {
+  if (useLocalAi()) {
+    try { return await askLocal(prompt, maxTokens, (text) => progressCallback?.(text)); }
+    finally { progressCallback?.(''); }
+  }
   try {
     progressCallback?.('Connecting to Puter AI…');
     const client = await loadPuter();
