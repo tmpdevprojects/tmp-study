@@ -96,7 +96,9 @@ type PuterApi = {
 };
 declare global { interface Window { puter?: PuterApi } }
 
-const PUTER_MODEL = 'google/gemini-3.8-flash';
+// Cheaper open models come first for everyday requests to stretch each user's allowance.
+const EVERYDAY_MODELS = ['openai/gpt-oss-120b', 'google/gemma-4-31b-it', 'google/gemini-3.8-flash'];
+const LARGE_JOB_MODELS = ['google/gemini-3.8-flash', 'openai/gpt-oss-120b', 'google/gemma-4-31b-it'];
 let puterLoadPromise: Promise<PuterApi> | null = null;
 let progressCallback: ((text: string) => void) | null = null;
 export function setPuterProgressCallback(callback: ((text: string) => void) | null) { progressCallback = callback; }
@@ -186,9 +188,17 @@ export async function askPuter(prompt: string, maxTokens = 1800): Promise<string
     progressCallback?.('Connecting to Puter AI…');
     const client = await loadPuter();
     progressCallback?.('Generating with Puter AI…');
-    const text = extractText(await client.ai.chat(prompt, { model: PUTER_MODEL, temperature: 0.35, max_tokens: maxTokens }));
-    if (!text.trim()) throw new Error('Puter AI returned no text. Please try again.');
-    return text;
+    let lastError: unknown;
+    for (const model of maxTokens >= 4000 ? LARGE_JOB_MODELS : EVERYDAY_MODELS) {
+      try {
+        const text = extractText(await client.ai.chat(prompt, { model, temperature: 0.35, max_tokens: maxTokens }));
+        if (text.trim()) return text;
+        lastError = new Error('Puter AI returned no text. Please try again.');
+      } catch (error) {
+        lastError = error;
+      }
+    }
+    throw lastError;
   } catch (error) {
     const detail = puterErrorDetail(error) || 'Puter returned an unstructured error. Check your connection, account sign-in and provider limits, then retry.';
     throw new Error(`Puter AI could not complete that request. ${detail}`);
